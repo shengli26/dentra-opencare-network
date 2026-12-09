@@ -1,7 +1,7 @@
 import { App } from "../script.js";
 
 export class BookingWindow {
-  static CALLERS = ["https://dentra-opencare-network.xsde2023.workers.dev"];
+  static CALLERS = ["http://127.0.0.1:8080", "https://dentra-opencare-network.xsde2023.workers.dev"];
 
   static definition() {
     return {

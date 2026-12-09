@@ -2,7 +2,7 @@ import { App } from "../script.js";
 import { BookingWindow } from "./booking-window.js";
 
 class BridgeActions {
-  static CALLERS = ["https://dentra-opencare-network.xsde2023.workers.dev"];
+  static CALLERS = ["http://127.0.0.1:8080", "https://dentra-opencare-network.xsde2023.workers.dev"];
 
   static registerActions(actions) {
     actions.register(BridgeActions.searchSlotsAction());

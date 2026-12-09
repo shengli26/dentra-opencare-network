@@ -10,6 +10,22 @@ browser Runtime, network builder, partner checker and bridge templates from Cogn
 
 Chinese setup and demo instructions: [`docs/QUICKSTART.zh-CN.md`](docs/QUICKSTART.zh-CN.md)
 
+## Live demo
+
+- **DENTRA Navigator:** <https://dentra-opencare-network.xsde2023.workers.dev>
+- **Aiya Dental Clinic:** <https://dentra-aiya-clinic.xsde2023.workers.dev>
+- **Harbor Smile Dental:** <https://dentra-harbor-smile.xsde2023.workers.dev>
+
+### Judge walkthrough
+
+1. Open DENTRA and run the deterministic dental safety routing form.
+2. Open **Explore public peers** and select **Refresh directory**.
+3. Select Aiya, choose **Allow once**, open the clinic, search simulated slots and create a demo appointment.
+4. Return to DENTRA, select Harbor and verify that it exposes slot search but no booking action.
+
+The deterministic routing, peer directory and clinic pages require no API key. Free-form
+agent chat requires a visitor-provided model key, which remains in that browser.
+
 ## What runs today
 
 - **DENTRA Navigator** — bilingual dental red-flag and nine-destination routing,
@@ -132,9 +148,14 @@ docs/
   capability-inventory.md
 ```
 
-## Public hosting checklist
+## Public deployment
 
-Before public deployment, replace all three local network URLs and `allowed_peers`
-origins with HTTPS URLs, rebuild, and run the partner checks again. Each app includes a
-Cloudflare Pages/Netlify-compatible `_headers` file for CORS and the sandbox worker
-policy. Do not add frame-blocking headers to `bridge/action-bridge.html`.
+The three independent origins are deployed with Cloudflare Workers Static Assets:
+
+- DENTRA: <https://dentra-opencare-network.xsde2023.workers.dev>
+- Aiya: <https://dentra-aiya-clinic.xsde2023.workers.dev>
+- Harbor: <https://dentra-harbor-smile.xsde2023.workers.dev>
+
+Each site publishes its protocol files with CORS through `_headers`. Aiya and Harbor
+accept bridge calls only from the declared local development origin and the deployed
+DENTRA origin. Pushes to `main` trigger automatic deployment of all three Workers.
