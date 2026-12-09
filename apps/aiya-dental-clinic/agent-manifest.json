@@ -1,0 +1,64 @@
+{
+  "brand": "Aiya Dental Clinic",
+  "networks": [
+    {
+      "name": "aiya_dental_clinic",
+      "front_man": "aiya_dental_clinic",
+      "hocon": "./aiya_dental_clinic.network.json",
+      "description": "Read Aiya's profile, search simulated slots and create a demo appointment in an Aiya-owned flow.",
+      "tags": ["agentified-website", "dental-clinic", "appointments"],
+      "sample_queries": [
+        "What departments and languages does Aiya support?",
+        "Show oral surgery slots on 2027-01-09.",
+        "Book slot AIYA-OS-0109-0930 as a demo appointment.",
+        "Can I pay for the visit or receive a real medical confirmation?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Aiya does not call other agent sites in this build."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "aiya_dental_clinic",
+    "front_man": "aiya_dental_clinic",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#0b6b57" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "aiya_dental_clinic",
+        "front_man": "aiya_dental_clinic",
+        "aliases": ["aiya_dental_clinic"],
+        "url": "aiya_dental_clinic"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_clinic_state", "search_slots", "create_demo_appointment", "book_demo_appointment"]
+  }
+}

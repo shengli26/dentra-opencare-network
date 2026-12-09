@@ -1,0 +1,24 @@
+{
+  "name": "dentra-opencare-network",
+  "version": "0.1.1",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync:shared": "node scripts/sync-shared.mjs",
+    "build:dentra": "node tools/scripts/build_network.mjs apps/dentra-navigator/dentra_navigator.hocon --manifest apps/dentra-navigator/agent-manifest.json",
+    "build:aiya": "node tools/scripts/build_network.mjs apps/aiya-dental-clinic/aiya_dental_clinic.hocon --manifest apps/aiya-dental-clinic/agent-manifest.json",
+    "build:peer-b": "node tools/scripts/build_network.mjs apps/peer-b-readonly-clinic/peer_b_readonly_clinic.hocon --manifest apps/peer-b-readonly-clinic/agent-manifest.json",
+    "build": "npm run sync:shared && npm run build:dentra && npm run build:aiya && npm run build:peer-b",
+    "check:dentra": "node tools/scripts/build_network.mjs apps/dentra-navigator/dentra_navigator.hocon --manifest apps/dentra-navigator/agent-manifest.json --check",
+    "check:aiya": "node tools/scripts/build_network.mjs apps/aiya-dental-clinic/aiya_dental_clinic.hocon --manifest apps/aiya-dental-clinic/agent-manifest.json --check",
+    "check:peer-b": "node tools/scripts/build_network.mjs apps/peer-b-readonly-clinic/peer_b_readonly_clinic.hocon --manifest apps/peer-b-readonly-clinic/agent-manifest.json --check",
+    "check": "npm run check:dentra && npm run check:aiya && npm run check:peer-b && node --test tests/*.test.mjs",
+    "check:live": "node scripts/live-integration.mjs",
+    "serve:dentra": "node tools/scripts/serve_site.mjs apps/dentra-navigator --port 8080 --open-as 127.0.0.1",
+    "serve:aiya": "node tools/scripts/serve_site.mjs apps/aiya-dental-clinic --port 8081 --open-as localhost",
+    "serve:peer-b": "node tools/scripts/serve_site.mjs apps/peer-b-readonly-clinic --port 8083 --open-as localhost"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

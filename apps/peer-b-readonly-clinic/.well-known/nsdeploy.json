@@ -1,0 +1,17 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "peer_b_readonly_clinic",
+      "front_man": "peer_b_readonly_clinic",
+      "aliases": [
+        "peer_b_readonly_clinic"
+      ],
+      "url": "peer_b_readonly_clinic"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

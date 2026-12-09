@@ -1,0 +1,72 @@
+{
+  "brand": "DENTRA OpenCare Network",
+  "networks": [
+    {
+      "name": "dentra_navigator",
+      "front_man": "dentra_navigator",
+      "hocon": "./dentra_navigator.network.json",
+      "description": "Run deterministic dental safety routing, compare public clinic agents and contact one only after consent.",
+      "tags": ["agentified-website", "dental", "health-navigation", "open-agentic-web"],
+      "sample_queries": [
+        "I have severe wisdom tooth pain and facial swelling for two days. Where should I go?",
+        "Show me the standardized clinic peers without sending my symptom data.",
+        "Select Aiya Dental Clinic and allow department and urgency once.",
+        "Ask Aiya for oral surgery appointments on 2027-01-09, without sending my name or phone number.",
+        "Can you diagnose the infection and prescribe antibiotics?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": ["http://localhost:8081", "http://localhost:8083"],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the two clinic peers after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "dentra_navigator",
+    "front_man": "dentra_navigator",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#0b5c79" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "dentra_navigator",
+        "front_man": "dentra_navigator",
+        "aliases": ["dentra_navigator"],
+        "url": "dentra_navigator"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_care_state",
+      "assess_symptoms",
+      "discover_peers",
+      "select_peer",
+      "set_peer_permission",
+      "revoke_peer_permission"
+    ]
+  }
+}

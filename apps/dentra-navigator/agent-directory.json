@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "schemaVersion": "0.1.1",
+  "updatedAt": "2026-12-09T00:00:00Z",
+  "peers": [
+    {
+      "id": "aiya-dental-clinic",
+      "name": "Aiya Dental Clinic",
+      "origin": "http://localhost:8081",
+      "networkName": "aiya_dental_clinic",
+      "networkUrl": "http://localhost:8081/aiya_dental_clinic",
+      "manifestVersion": "0.1.1",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "capabilities": ["clinic profile", "simulated slots", "cross-site demo booking"],
+      "writeEnabled": true
+    },
+    {
+      "id": "peer-b-readonly-clinic",
+      "name": "Harbor Smile Dental",
+      "origin": "http://localhost:8083",
+      "networkName": "peer_b_readonly_clinic",
+      "networkUrl": "http://localhost:8083/peer_b_readonly_clinic",
+      "manifestVersion": "0.1.1",
+      "updatedAt": "2026-12-09T00:00:00Z",
+      "capabilities": ["clinic profile", "simulated slots", "read-only"],
+      "writeEnabled": false
+    }
+  ]
+}

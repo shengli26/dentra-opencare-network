@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Aiya Dental Clinic · Agent Site</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assistant.css">
+  <script type="module" src="script.js"></script>
+  <script type="module" src="site.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="#top"><span>爱牙</span> Aiya Dental Clinic</a>
+    <p>Independent Open Agentic Web peer</p>
+  </header>
+  <main id="top">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Clinic Agent Site · localhost:8081</p>
+        <h1>Availability and booking stay on the clinic's origin.</h1>
+        <p>Aiya publishes simulated dental slots for interoperability testing. Cross-site booking opens a visible Aiya window so patient details never enter another agent's prompt.</p>
+      </div>
+      <div class="clinic-card">
+        <span class="pill">Read + demo booking</span>
+        <h2>爱牙诊所</h2>
+        <p>Wuhan · UTC+8 · English / 中文</p>
+        <ul>
+          <li>Oral surgery</li>
+          <li>Endodontics</li>
+          <li>Periodontics</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="clinic-app" class="section grid">
+      <div>
+        <p class="eyebrow">Public read</p>
+        <h2>Search simulated slots</h2>
+        <form id="slot-search" class="panel">
+          <label>Department
+            <select name="department">
+              <option value="">All departments</option>
+              <option value="oral_surgery">Oral surgery</option>
+              <option value="endodontics">Endodontics</option>
+              <option value="periodontics">Periodontics</option>
+            </select>
+          </label>
+          <label>Date
+            <input name="date" type="date" min="2027-01-09" max="2027-01-10">
+          </label>
+          <button type="submit">Search slots</button>
+        </form>
+      </div>
+      <div>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Live page state</p>
+            <h2>Available appointments</h2>
+          </div>
+          <span id="slot-count" class="pill"></span>
+        </div>
+        <div id="slot-list" class="slot-list" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <section class="section grid">
+      <div>
+        <p class="eyebrow">Clinic-owned write</p>
+        <h2>Book on Aiya</h2>
+        <p>For this developer build, appointments exist only in the current tab. No real clinic is contacted.</p>
+      </div>
+      <form id="booking-form" class="panel">
+        <label>Slot
+          <select id="booking-slot" name="slotId" required></select>
+        </label>
+        <label>Your name
+          <input name="patientName" maxlength="80" autocomplete="name" required>
+        </label>
+        <label>Phone
+          <input name="phone" maxlength="24" autocomplete="tel" required>
+        </label>
+        <button type="submit">Review demo appointment</button>
+        <p id="booking-status" role="status"></p>
+      </form>
+    </section>
+
+    <section id="assistant" class="assistant section" aria-labelledby="assistant-heading">
+      <p class="eyebrow">Aiya agent</p>
+      <h2 id="assistant-heading">Ask Aiya Dental Clinic</h2>
+      <p>Ask about the clinic, search simulated slots and book a demo appointment after confirmation.</p>
+      <p class="assistant-note">Your messages and page data go to the LLM provider you choose. This is a developer simulation.</p>
+      <p id="assistant-status" role="status">Connecting the assistant… The clinic page still works without it.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </main>
+  <footer><strong>Aiya Dental Clinic</strong><span>Simulated appointments only</span></footer>
+</body>
+</html>

@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "networks": {
+    "peer_b_readonly_clinic": {}
+  }
+}

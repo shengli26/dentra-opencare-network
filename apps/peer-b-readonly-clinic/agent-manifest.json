@@ -1,0 +1,64 @@
+{
+  "brand": "Harbor Smile Dental",
+  "networks": [
+    {
+      "name": "peer_b_readonly_clinic",
+      "front_man": "peer_b_readonly_clinic",
+      "hocon": "./peer_b_readonly_clinic.network.json",
+      "description": "Read a public clinic profile and simulated availability through a standardized read-only peer.",
+      "tags": ["agentified-website", "dental-clinic", "read-only"],
+      "sample_queries": [
+        "What services and languages does Harbor Smile publish?",
+        "Show oral surgery slots on 2027-01-09.",
+        "Compare endodontic availability on 2027-01-10.",
+        "Book HARBOR-OS-0109-1100 for me."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This read-only peer does not call other agent sites."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "peer_b_readonly_clinic",
+    "front_man": "peer_b_readonly_clinic",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": { "primary": "#6048a8" },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "peer_b_readonly_clinic",
+        "front_man": "peer_b_readonly_clinic",
+        "aliases": ["peer_b_readonly_clinic"],
+        "url": "peer_b_readonly_clinic"
+      }
+    ],
+    "imports": [],
+    "link_updates": { "mode": "browser-local" }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": ["get_clinic_state", "search_slots"]
+  }
+}

@@ -1,0 +1,108 @@
+import { App } from "./script.js";
+
+class SiteActions {
+  static registerActions(actions) {
+    actions.register(SiteActions.getCareStateAction());
+    actions.register(SiteActions.assessSymptomsAction());
+    actions.register(SiteActions.discoverPeersAction());
+    actions.register(SiteActions.selectPeerAction());
+    actions.register(SiteActions.setPermissionAction());
+    actions.register(SiteActions.revokePermissionAction());
+  }
+
+  static getCareStateAction() {
+    return {
+      name: "get_care_state",
+      description: "Read the current triage result, public peers, selected peer, permissions, provenance and version. Call it before answering about current page state and again in each turn that depends on it.",
+      effect: "read",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      execute: () => App.page.getState(),
+    };
+  }
+
+  static assessSymptomsAction() {
+    return {
+      name: "assess_symptoms",
+      description: "Run deterministic dental red-flag, urgency and department rules. It returns safety routing, not a diagnosis. Call it whenever symptoms are provided, before suggesting a clinic peer.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["symptoms", "duration", "ageGroup"],
+        properties: {
+          symptoms: { type: "string", minLength: 2, maxLength: 800, description: "The visitor's symptom description." },
+          duration: { type: "string", enum: ["hours", "days", "weeks", "months"], description: "How long the symptom has been present." },
+          ageGroup: { type: "string", enum: ["child", "adult", "older_adult"], description: "The visitor's age group." },
+          temperatureC: { type: "number", minimum: 34, maximum: 43, description: "Temperature in Celsius, only if the visitor gave it." },
+        },
+      },
+      execute: (args) => App.page.assess(args),
+    };
+  }
+
+  static discoverPeersAction() {
+    return {
+      name: "discover_peers",
+      description: "Read the public peer directory and technical trust checks. It sends no symptom, identity or permission data. Call it before comparing clinic agents.",
+      effect: "read",
+      inputSchema: { type: "object", properties: {}, additionalProperties: false },
+      execute: () => App.page.readPeerDirectory(),
+    };
+  }
+
+  static selectPeerAction() {
+    return {
+      name: "select_peer",
+      description: "Call only when the visitor explicitly chooses one peer returned by website_discover_peers. This changes only the visible selection and is reversible. It does not contact the peer.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["peerId"],
+        properties: { peerId: { type: "string", enum: App.PEER_IDS, description: "Peer id from website_discover_peers." } },
+      },
+      execute: ({ peerId }) => App.page.selectPeer(peerId),
+    };
+  }
+
+  static setPermissionAction() {
+    return {
+      name: "set_peer_permission",
+      description: "Call only when the visitor asks to allow or deny the selected peer. Stores a local grant for minimal routing fields. It still does not contact the peer; the runtime shows the official consent card before any cross-origin request.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["peerId", "scope", "fields"],
+        properties: {
+          peerId: { type: "string", enum: App.PEER_IDS, description: "The already selected peer." },
+          scope: { type: "string", enum: ["once", "session", "denied"], description: "The visitor's choice." },
+          fields: {
+            type: "array",
+            maxItems: 4,
+            items: { type: "string", enum: ["department", "urgency", "preferredDate", "language"] },
+            description: "Only routing fields the visitor chose. Never identity data.",
+          },
+        },
+      },
+      execute: (args) => App.page.setPermission(args),
+    };
+  }
+
+  static revokePermissionAction() {
+    return {
+      name: "revoke_peer_permission",
+      description: "Call only when the visitor asks to revoke a local peer grant. The next cross-site call must ask again.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        required: ["peerId"],
+        properties: { peerId: { type: "string", enum: App.PEER_IDS, description: "Peer whose local grant should be removed." } },
+      },
+      execute: ({ peerId }) => App.page.revokePermission(peerId),
+    };
+  }
+}
+
+export const registerActions = SiteActions.registerActions;

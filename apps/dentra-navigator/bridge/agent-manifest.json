@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "dentra_navigator"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
