@@ -21,7 +21,7 @@
     "mock": false,
     "byok_router": "https://api.otari.ai/api/v1"
   },
-  "allowed_peers": ["http://localhost:8081", "http://localhost:8083"],
+  "allowed_peers": ["https://dentra-aiya-clinic.xsde2023.workers.dev", "https://dentra-harbor-smile.xsde2023.workers.dev"],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],

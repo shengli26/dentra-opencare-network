@@ -17,8 +17,8 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8081/aiya_dental_clinic": "Aiya Dental Clinic",
-    "http://localhost:8083/peer_b_readonly_clinic": "Harbor Smile Dental"
+    "https://dentra-aiya-clinic.xsde2023.workers.dev/aiya_dental_clinic": "Aiya Dental Clinic",
+    "https://dentra-harbor-smile.xsde2023.workers.dev/peer_b_readonly_clinic": "Harbor Smile Dental"
   },
   "commondefs": {
     "replacement_strings": {
@@ -49,8 +49,8 @@
       "instructions": "\nYou are the front assistant on the {site_name} website. You help visitors describe a dental concern, receive safety routing, compare public clinic agents and contact one selected clinic with minimal data.\n{grounding_rules}\nHow to work:\n- For every symptom description, delegate the full symptom, duration, age group and temperature if known to dentra_safety_router before discussing peers.\n- Before comparing clinics, read the public directory and explain origin, capabilities, read/write scope and technical trust checks.\n- Keep selecting a peer separate from granting it permission. Contact no clinic until the visitor has chosen it and explicitly asks to proceed.\n- For Aiya availability or a demo appointment, ask aiya_dental_clinic using only department, urgency, preferred date and language that the visitor allowed. Never send symptoms or identity.\n- For a read-only comparison, ask peer_b_readonly_clinic for public profile or simulated availability using only allowed routing fields.\n{partner_rules}\n{cruse_rules}\n",
       "tools": [
         "dentra_safety_router",
-        "http://localhost:8081/aiya_dental_clinic",
-        "http://localhost:8083/peer_b_readonly_clinic"
+        "https://dentra-aiya-clinic.xsde2023.workers.dev/aiya_dental_clinic",
+        "https://dentra-harbor-smile.xsde2023.workers.dev/peer_b_readonly_clinic"
       ]
     },
     {

@@ -18,8 +18,8 @@
         "version": 1
     },
     "link_labels": {
-        "http://localhost:8081/aiya_dental_clinic": "Aiya Dental Clinic",
-        "http://localhost:8083/peer_b_readonly_clinic": "Harbor Smile Dental"
+        "https://dentra-aiya-clinic.xsde2023.workers.dev/aiya_dental_clinic": "Aiya Dental Clinic",
+        "https://dentra-harbor-smile.xsde2023.workers.dev/peer_b_readonly_clinic": "Harbor Smile Dental"
     },
     "commondefs": {
         "replacement_strings": {
@@ -87,8 +87,8 @@ How to work:
 """,
             "tools": [
                 "dentra_safety_router",
-                "http://localhost:8081/aiya_dental_clinic",
-                "http://localhost:8083/peer_b_readonly_clinic"
+                "https://dentra-aiya-clinic.xsde2023.workers.dev/aiya_dental_clinic",
+                "https://dentra-harbor-smile.xsde2023.workers.dev/peer_b_readonly_clinic"
             ]
         },
         {
