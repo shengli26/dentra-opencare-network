@@ -1,0 +1,97 @@
+name: DENTRA Stage 1
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dentra-stage1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check all three sites and run the integration tests
+        run: |
+          npm run build
+          git diff --exit-code -- apps
+          npm run check
+          npm run check:live
+
+      # Cloudflare deploys independently. Check the public files before testing the live URL.
+      - name: Wait for Cloudflare to serve this version
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process';
+          import { readFileSync, readdirSync } from 'node:fs';
+          import { setTimeout as sleep } from 'node:timers/promises';
+          const sites = {
+            'dentra-navigator': 'dentra-opencare-network',
+            'aiya-dental-clinic': 'dentra-aiya-clinic',
+            'peer-b-readonly-clinic': 'dentra-harbor-smile'
+          };
+          const base = process.env.BEFORE;
+          const changed = base && !/^0+$/.test(base)
+            ? execFileSync('git', ['diff', '--name-only', '-z', '--diff-filter=ACMRT', base, 'HEAD', '--', 'apps'], {encoding:'utf8'}).split('\0')
+            : [];
+          const pending = new Map();
+          for (const [folder, worker] of Object.entries(sites)) {
+            const dir = 'apps/' + folder + '/';
+            const files = ['index.html', 'agent-manifest.json', 'script.js', 'links.json',
+              ...readdirSync(dir).filter(f => f.endsWith('.network.json')),
+              ...changed.filter(f => f.startsWith(dir) && /\.(html|css|m?js|json)$/.test(f)).map(f => f.slice(dir.length))];
+            for (const file of files) {
+              const url = 'https://' + worker + '.xsde2023.workers.dev/' +
+                (file === 'index.html' ? '' : file.split('/').map(encodeURIComponent).join('/'));
+              pending.set(url, readFileSync(dir + file));
+            }
+          }
+          const deadline = Date.now() + 300000;
+          while (pending.size) {
+            await Promise.all([...pending].map(async ([url, expected]) => {
+              try {
+                const r = await fetch(url, {signal: AbortSignal.timeout(15000), cache: 'no-store'});
+                if (r.ok && expected.equals(Buffer.from(await r.arrayBuffer()))) pending.delete(url);
+              } catch (err) { console.log(url, err.message); }
+            }));
+            if (!pending.size) break;
+            console.log('Waiting for', ...pending.keys());
+            if (Date.now() >= deadline) throw Error('Public files do not match this commit');
+            await sleep(15000);
+          }
+          console.log('All three sites match the checked files.');
+          NODE
+
+      - name: Run the official checker on the public Navigator
+        shell: bash
+        run: |
+          set -eo pipefail
+          git clone --depth 1 https://github.com/cognizant-ai-labs/agentic-web.git "$RUNNER_TEMP/agentic-web"
+          cd "$RUNNER_TEMP/agentic-web"
+          echo "Official checker $(git rev-parse HEAD)" >> "$GITHUB_STEP_SUMMARY"
+          node conformance/check_site.mjs https://dentra-opencare-network.xsde2023.workers.dev/ 2>&1 | tee "$RUNNER_TEMP/stage1.log"
+      - name: Summarize Stage 1
+        if: always()
+        run: |
+          echo '### DENTRA Stage 1' >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^Result:' "$RUNNER_TEMP/stage1.log" 2>/dev/null; then
+            grep -E '^(Result:|FAIL |WARN |INFO )' "$RUNNER_TEMP/stage1.log" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo 'No verdict. See the failed step above.' >> "$GITHUB_STEP_SUMMARY"
+          fi
