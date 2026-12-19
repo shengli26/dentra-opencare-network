@@ -13,36 +13,34 @@
 <body>
   <header class="site-header">
     <a class="brand" href="#top" aria-label="DENTRA home">
-      <span class="brand-mark">D</span>
+      <span class="brand-mark" aria-hidden="true"><svg width="29" height="29" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M16 6C7 1 2 8 6 16C8 20 8 28 11 28C14 28 13 18 16 18C19 18 18 28 21 28C24 28 24 20 26 16C30 8 25 1 16 6Z"/><path d="M11 10Q14 12 17 11" stroke-linecap="round"/></svg></span>
       <span>DENTRA <small>OpenCare Network</small></span>
     </a>
     <nav aria-label="Primary navigation">
       <a href="#triage">Safety routing</a>
-      <a href="#peers">Clinic agents</a>
-      <a href="#assistant">Agent</a>
+      <a href="#peers">Compare clinics</a>
+      <a href="#assistant">AI chat</a>
     </nav>
   </header>
 
   <main id="top">
     <section class="hero">
       <div>
-        <p class="eyebrow">Open Agentic Web · browser-native care navigation</p>
+        <p class="eyebrow">Dental care navigation · Interactive demo</p>
         <h1>Describe the problem once.<br><span>Choose who receives it.</span></h1>
-        <p class="lede">DENTRA applies deterministic dental safety rules, discovers standardized clinic agents and lets you authorize one peer with minimal fields.</p>
+        <p class="lede">Find a dental department and compare two clinics. Your browser can match their openings without sending either clinic your symptoms.</p>
         <div class="hero-actions">
           <a class="button primary" href="#triage">Start safety routing</a>
           <a class="button secondary" href="#peers">Explore public peers</a>
         </div>
       </div>
-      <aside class="trust-panel" aria-label="Privacy and safety principles">
-        <p class="status-chip">Public discovery first</p>
-        <h2>No identity in discovery</h2>
-        <ul>
-          <li>Deterministic red-flag checks</li>
-          <li>Exact-origin peer policy</li>
-          <li>Allow once, session or deny</li>
-          <li>Visible provenance records</li>
-        </ul>
+      <aside class="trust-panel" aria-label="Sample cases">
+        <p class="eyebrow">Try a case · No API key</p>
+        <h2>What brings you in?</h2>
+        <button type="button" data-example="0"><b>Wisdom tooth pain</b><small>Compare two clinics and try booking</small></button>
+        <button type="button" data-example="1"><b>牙龈出血 · Bleeding gums</b><small>See which clinic matches this request</small></button>
+        <button type="button" data-example="2"><b>Trouble swallowing</b><small>See why the booking flow stops</small></button>
+        <p class="case-note">Synthetic cases and schedules. No diagnosis or real appointments. Use fictional details only.</p>
       </aside>
     </section>
 
@@ -50,10 +48,10 @@
       <div>
         <p class="eyebrow">Step 1</p>
         <h2 id="triage-heading">Dental safety routing</h2>
-        <p>This does not diagnose. It identifies emergency signals, urgency and the most suitable dental department.</p>
+        <p>Try a fictional concern in English or Chinese. Local rules suggest a route and may miss warning signs. Do not rely on this demo for medical decisions.</p>
         <form id="triage-form" class="card form-card">
           <label for="symptoms">Main symptom</label>
-          <textarea id="symptoms" name="symptoms" rows="5" maxlength="800" required placeholder="Example: severe wisdom tooth pain and facial swelling for two days"></textarea>
+          <textarea id="symptoms" name="symptoms" rows="3" maxlength="800" required placeholder="Example: severe wisdom tooth pain and facial swelling for two days"></textarea>
           <div class="form-grid">
             <label>Duration
               <select name="duration">
@@ -77,7 +75,7 @@
           <button class="button primary" type="submit">Run safety rules</button>
         </form>
       </div>
-      <div id="triage-result" class="card result-card empty" aria-live="polite">
+      <div id="triage-result" tabindex="-1" class="card result-card empty" aria-live="polite">
         <p class="eyebrow">Rule result</p>
         <h3>No assessment yet</h3>
         <p>Enter a symptom to see urgency, department and the exact rule version used.</p>
@@ -88,23 +86,35 @@
       <div class="section-heading">
         <div>
           <p class="eyebrow">Step 2</p>
-          <h2 id="peers-heading">Discover standardized clinic peers</h2>
-          <p>The public directory contains capabilities and origins only. No symptom or identity is sent during discovery.</p>
+          <h2 id="peers-heading">Compare clinic agents</h2>
+          <p>Each lookup contacts one clinic for its full demo schedule. The department filter runs here in your browser.</p>
         </div>
         <div class="directory-controls">
           <button id="refresh-peers" class="button secondary" type="button">Refresh directory</button>
           <p id="directory-status" class="microcopy" role="status">Loading directory…</p>
         </div>
       </div>
+      <p id="match-summary" role="status"></p>
       <div id="peer-list" class="peer-grid" aria-live="polite"></div>
+      <div id="lookup-receipt" role="status" hidden></div>
+      <dialog id="lookup-dialog" aria-labelledby="lookup-title">
+        <p class="eyebrow" id="lookup-label"></p>
+        <h2 id="lookup-title"></h2>
+        <p id="lookup-body"></p>
+        <pre id="lookup-preview"></pre>
+        <form method="dialog">
+          <button class="button secondary" value="cancel" autofocus>Cancel</button>
+          <button id="lookup-allow" class="button primary" value="allow"></button>
+        </form>
+      </dialog>
       <section id="permission-card" class="permission-card" hidden aria-labelledby="permission-heading">
         <div>
           <p class="eyebrow">Step 3</p>
-          <h3 id="permission-heading">Authorize selected peer</h3>
+          <h3 id="permission-heading">Choose fields for an AI chat request</h3>
           <p id="permission-summary"></p>
         </div>
         <fieldset>
-          <legend>Minimal fields to share</legend>
+          <legend>Fields the assistant may share</legend>
           <label><input type="checkbox" value="department" checked> Department</label>
           <label><input type="checkbox" value="urgency" checked> Urgency</label>
           <label><input type="checkbox" value="preferredDate"> Preferred date</label>
@@ -120,10 +130,10 @@
       </section>
     </section>
 
-    <section class="section grid-two compact">
+    <section class="section grid-two compact" id="activity">
       <div class="card">
         <p class="eyebrow">Permission center</p>
-        <h2>Active grants</h2>
+        <h2>Chat permissions</h2>
         <div id="permission-list"><p>No peer has permission.</p></div>
       </div>
       <div class="card">
@@ -135,7 +145,7 @@
     </section>
 
     <section id="assistant" class="assistant section" aria-labelledby="assistant-heading">
-      <p class="eyebrow">Open agent interface</p>
+      <p class="eyebrow">Optional · Bring your own key</p>
       <h2 id="assistant-heading">Ask DENTRA Navigator</h2>
       <p>Use natural language to run safety routing, compare public clinic peers and, after consent, ask a selected clinic about availability or open its own booking window.</p>
       <p class="assistant-note">Your messages and the page data the assistant reads go to the LLM provider you choose. Your model key stays in this browser and is never sent to a peer.</p>
@@ -153,7 +163,9 @@
 
   <footer>
     <strong>DENTRA OpenCare Network</strong>
-    <span>Developer demonstration · no diagnosis, treatment or real appointment</span>
+    <span>Simulated care navigation · No real appointments</span>
+    <a href="https://github.com/shengli26/dentra-opencare-network/blob/main/apps/dentra-navigator/clinic-lookup.js" target="_blank" rel="noopener noreferrer">Clinic bridge example ↗</a>
+    <a href="https://github.com/shengli26/dentra-opencare-network/blob/main/tests/clinical-cases.json" target="_blank" rel="noopener noreferrer">28 bilingual test cases ↗</a>
   </footer>
 </body>
 </html>
