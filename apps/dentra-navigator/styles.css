@@ -230,3 +230,11 @@ html { scroll-padding-top: 85px; }
   .result-card .button { margin-right: 0; display: flex; }
   .result-card .another { display: inline-block; padding-block: 6px; }
 }
+
+.warning-check {
+  min-width: 0; border: 1px solid #d6a64e; border-radius: 12px;
+  background: #fffdf5; padding: 10px 12px; margin: 16px 0;
+}
+.warning-check legend { max-width: 100%; padding: 0 4px; line-height: 1.5; font-size: .95rem; }
+.warning-check p { margin: 0 0 8px; }
+.result-card .warning-check .button { margin: 4px 6px 4px 0; padding: 7px 13px; display: inline-flex; }

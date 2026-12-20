@@ -23,12 +23,12 @@ class SiteActions {
   static assessSymptomsAction() {
     return {
       name: "assess_symptoms",
-      description: "Use the visitor's new symptoms to update safety routing on this page before suggesting a clinic. This clears earlier matches, waitlist, demo receipt and local permissions. It does not diagnose or contact clinics. If urgency is not routine, stop scheduling and show the warning. Use get_care_state to review an existing result.",
+      description: "Use the visitor's new symptoms to update safety routing on this page before suggesting a clinic. Changed inputs reset prior matches, waitlist, receipt and permissions. Rechecking the same case preserves them. Pass the original wording including negations. Report possible danger even when duration or age is unknown. It does not diagnose or contact clinics. If urgency is not routine, stop scheduling and show the warning. Use get_care_state to review an existing result.",
       effect: "write",
       inputSchema: {
         type: "object",
         additionalProperties: false,
-        required: ["symptoms", "duration", "ageGroup"],
+        required: ["symptoms"],
         properties: {
           symptoms: { type: "string", minLength: 2, maxLength: 800, description: "The visitor's symptom description." },
           duration: { type: "string", enum: ["hours", "days", "weeks", "months"], description: "How long the symptom has been present." },

@@ -1,4 +1,4 @@
-import { assessTriage, CLINICAL_RULE_VERSION, DEPARTMENTS } from "./shared/clinical-rules/index.js";
+import { assessSignals, emergencyChoice } from "./shared/clinical-rules/index.js";
 
 // Demo navigation only. The questions distinguish signs described in the NHS
 // emergency guidance and the AAE tooth pain guide. The routing is unvalidated.
@@ -60,96 +60,44 @@ const questions = [
   },
 ];
 
-const emergencies = new Map([
-  ["airway", "trouble swallowing or difficulty breathing"],
-  ["bleeding", "uncontrolled bleeding"],
-  ["spreading", "rapid swelling or eye swelling or neck swelling"],
-  ["trauma", "major facial trauma"],
-]);
 const chineseDepartments = {
   emergency: "急诊评估", pediatric: "儿童口腔科", oral_surgery: "口腔颌面外科",
   orthodontics: "口腔正畸科", periodontics: "牙周科", endodontics: "牙体牙髓科",
   prosthodontics: "口腔修复科", implant: "口腔种植科", oral_medicine: "口腔黏膜科",
 };
 
-const departmentReasons = {
-  pediatric: ["Pediatric dentists assess children’s teeth and oral development.", "儿童口腔科可评估儿童牙齿和口腔发育情况。"],
-  oral_surgery: ["Oral surgeons assess wisdom teeth and jaw concerns.", "口腔颌面外科可评估智齿和颌部问题。"],
-  orthodontics: ["Orthodontists assess tooth alignment and braces.", "口腔正畸科可评估牙齿排列和矫治器相关问题。"],
-  periodontics: ["Periodontists assess the gums and tissues that support teeth.", "牙周科可评估牙龈及牙周支持组织。"],
-  endodontics: ["This team assesses tooth pain, sensitivity and visible tooth damage.", "牙体牙髓科可评估牙痛、牙敏感或牙齿缺损。"],
-  prosthodontics: ["Prosthodontists assess missing teeth, crowns and dentures.", "口腔修复科可评估缺牙、牙冠和义齿相关问题。"],
-  implant: ["The implant team assesses implant sites and replacement options.", "口腔种植科可评估种植区域及种植需求。"],
-  oral_medicine: ["Oral medicine covers mouth sores, patches and broader oral concerns.", "口腔黏膜科可评估口内溃疡、斑块等口腔问题。"],
+const reasonsZh = {
+  pediatric: "儿童口腔科可评估儿童牙齿和口腔发育情况。",
+  oral_surgery: "口腔颌面外科可评估智齿和颌部问题。",
+  orthodontics: "口腔正畸科可评估牙齿排列和矫治器相关问题。",
+  periodontics: "牙周科可评估牙龈及牙周支持组织。",
+  endodontics: "牙体牙髓科可评估牙痛、牙敏感或牙齿缺损。",
+  prosthodontics: "口腔修复科可评估缺牙、牙冠和义齿相关问题。",
+  implant: "口腔种植科可评估种植区域及种植需求。",
+  oral_medicine: "口腔黏膜科可评估口内溃疡、斑块等口腔问题。",
 };
 
-// Priority is explicit rather than relying on the order of clicks. Keep the
-// combined selections local. Only the department and routing result are shared.
-function departmentFor(has) {
-  if (has("child")) return "pediatric";
-  if (has("wisdom")) return "oral_surgery";
-  if (has("patch")) return "oral_medicine";
-  if (has("implant")) return "implant";
-  if (has("spot", "cold", "heat", "bite")) return "endodontics";
-  if (has("gums", "brush")) return "periodontics";
-  if (has("replacement")) return "prosthodontics";
-  if (has("braces")) return "orthodontics";
-  if (has("single", "multiple", "touch", "spontaneous", "lingers", "severe")) return "endodontics";
-  return "oral_medicine";
+function explainZh(result, selected) {
+  if (result.urgency === "emergency") return "存在急症警示信号。若为真实情况，请立即寻求急救，不要等待预约。";
+  if (result.needsClarification) return "需要确认当前是否存在危险信号。如确实存在，请立即寻求急救。";
+  if (result.urgency === "urgent") return "请尽快寻求专业评估，不要等待模拟号源。";
+  if (result.department === "oral_medicine" && selected.has("checkup")) return "本演示将常规检查归入一般口腔评估。";
+  if (result.department === "oral_medicine" && selected.has("unknown")) return "位置不明确，建议先寻求专业评估。";
+  return reasonsZh[result.department];
 }
 
-export function assessQuickRoute(ids, lang = "en") {
+export function assessQuickRoute(ids, lang = "en", answer) {
   const selected = new Set(ids);
-  const has = (...keys) => keys.some(key => selected.has(key));
+  const groups = questions.map(q => q.choices.filter(([id]) => selected.has(id)));
+  if (![...selected].some(emergencyChoice) && groups.some(group => !group.length)) return { ok: false };
+  const result = assessSignals(selected, answer);
   const zh = lang === "zh";
-  const danger = [...emergencies].filter(([id]) => has(id)).map(([, rule]) => rule);
-  const groups = questions.map(q => q.choices.filter(([id]) => has(id)));
-  if (!danger.length && groups.some(group => !group.length)) return { ok: false };
-
-  // Reuse the published emergency rules. A positive emergency selection takes
-  // precedence even if the rest of the answers are incomplete or contradictory.
-  const safety = danger.length ? assessTriage({ symptoms: danger.join(", ") }) : null;
-  const department = safety ? "emergency" : departmentFor(has);
-  let urgency = "routine";
-  let [reason, reasonZh] = departmentReasons[department] ?? [];
-  if (safety) {
-    urgency = "emergency";
-    reason = safety.reason;
-    reasonZh = "存在急症警示信号。若为真实情况，请立即寻求急救，不要等待预约。";
-  } else if (has("injury", "fever", "unprovoked", "severe", "lingers", "spontaneous")) {
-    urgency = "urgent";
-    reason = "The selected signs call for urgent dental assessment. Do not wait for a demo slot.";
-    reasonZh = "所选症状需要尽快评估，请尽快寻求口腔急诊帮助，不要等待模拟号源。";
-  } else if (has("unsure")) {
-    urgency = "urgent";
-    reason = "Warning signs are uncertain. Seek professional assessment before scheduling.";
-    reasonZh = "无法排除警示症状，请先寻求专业评估。";
-  } else if (has("weeks") && has("patch")) {
-    urgency = "urgent";
-    reason = "A persistent mouth sore or patch needs prompt professional assessment.";
-    reasonZh = "持续数周的口内溃疡或斑块需要尽快接受专业评估。";
-  } else if (has("checkup") && department === "oral_medicine") {
-    reason = "For a checkup, this demo uses a broad oral assessment as the starting point.";
-    reasonZh = "本演示将常规检查归入一般口腔评估。";
-  } else if (has("unknown") && department === "oral_medicine") {
-    reason = "The location is unclear. This is a broad starting point for assessment.";
-    reasonZh = "位置不明确，建议先进行口腔检查。";
-  } else if (has("days", "weeks") && !has("painless")) {
-    reason = "The symptoms have persisted. Have a dental professional assess them.";
-    reasonZh = "症状持续未缓解，建议接受牙医的专业评估。";
-  }
-  const result = {
-    ok: true, urgency, department, departmentLabel: DEPARTMENTS[department], reason,
-    redFlags: safety?.redFlags ?? [],
-    ruleVersion: CLINICAL_RULE_VERSION + " / Quick 1",
-    disclaimer: "Simulated routing only. This cannot diagnose a condition.",
-    quickSummary: groups.flat().map(option => option[zh ? 2 : 1]).join(zh ? "、" : " · "),
-  };
+  result.quickSummary = groups.flat().map(option => option[zh ? 2 : 1]).join(zh ? "、" : " · ");
   if (zh) {
     result.quickDisplay = {
-      department: chineseDepartments[department],
-      urgency: { emergency: "紧急", urgent: "尽快评估", routine: "常规" }[urgency],
-      reason: reasonZh,
+      department: chineseDepartments[result.department],
+      urgency: { emergency: "紧急", urgent: "尽快评估", routine: "常规" }[result.urgency],
+      reason: explainZh(result, selected),
       disclaimer: "仅供模拟分诊，不能用于诊断或实际医疗决策。",
     };
   }
@@ -195,7 +143,7 @@ export function mountQuickRoute(container, { onChange, onResult, onLanguage }) {
   let stopped;
   let accepted;
   const text = (en, cn) => zh ? cn : en;
-  const currentResult = () => assessQuickRoute(answers.flatMap(group => [...group]), zh ? "zh" : "en");
+  const choices = () => answers.flatMap(group => [...group]);
   const edit = () => {
     accepted = false;
     onChange();
@@ -208,12 +156,11 @@ export function mountQuickRoute(container, { onChange, onResult, onLanguage }) {
     draw();
   };
   const submit = () => {
-    const result = currentResult();
+    const result = onResult(choices(), zh ? "zh" : "en");
     if (!result.ok) return;
     accepted = true;
     stopped = result.urgency === "emergency";
     if (stopped) draw();
-    onResult(result);
   };
 
   function draw(focus = false) {
@@ -224,7 +171,7 @@ export function mountQuickRoute(container, { onChange, onResult, onLanguage }) {
     const switchLang = action(text("中文", "English"), "quick-lang", () => {
       zh = !zh;
       draw(true);
-      if (accepted) onLanguage?.(currentResult());
+      if (accepted) onLanguage?.(choices(), zh ? "zh" : "en");
     });
     switchLang.lang = zh ? "en" : "zh-Hans";
     top.append(el("span", "quick-count", number), switchLang);
@@ -247,7 +194,6 @@ export function mountQuickRoute(container, { onChange, onResult, onLanguage }) {
     });
     if (step && !stopped) {
       footer.append(action(text("Back", "上一步"), "button secondary", () => {
-        edit();
         step--;
         draw(true);
       }));
@@ -275,13 +221,13 @@ export function mountQuickRoute(container, { onChange, onResult, onLanguage }) {
         box.dataset.quickChoice = id;
         box.autocomplete = "off";
         box.checked = answers[step].has(id);
-        if (emergencies.has(id)) label.classList.add("quick-danger");
+        if (emergencyChoice(id)) label.classList.add("quick-danger");
         box.onchange = () => {
           edit();
           answers[step] = toggleQuickChoice(answers[step], step, id);
           for (const input of grid.querySelectorAll("input")) input.checked = answers[step].has(input.dataset.quickChoice);
           next.disabled = !answers[step].size;
-          if (emergencies.has(id) && box.checked) submit();
+          if (emergencyChoice(id) && box.checked) submit();
         };
         label.append(box, el("span", "", text(en, cn)));
         grid.append(label);

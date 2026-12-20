@@ -1,11 +1,16 @@
 import { knownClinic, publicSlots, requestBooking } from "./clinic-lookup.js";
 import { assessTriage, CLINICAL_RULE_VERSION } from "./shared/clinical-rules/index.js";
 import { SCHEMA_VERSION } from "./shared/shared-schemas/index.js";
-import { mountQuickRoute } from "./quick-route.js";
+import { assessQuickRoute, mountQuickRoute } from "./quick-route.js";
 import { clinicSummary, renderAlternatives, renderServices, searchState, showAlternatives } from "./access-options.js";
 
 export class App {
   static PEER_IDS = ["aiya-dental-clinic", "peer-b-readonly-clinic"];
+
+  // Per-page only. The input is never part of the agent's state or activity log.
+  #caseKey = null;
+  #pendingCheck = null;
+  #warningAnswer;
 
   constructor(documentRef = document) {
     this.document = documentRef;
@@ -57,13 +62,29 @@ export class App {
     return typeof location === "undefined" ? "http://127.0.0.1:8080" : location.origin;
   }
 
+  static textKey(profile) {
+    return JSON.stringify(["text", String(profile.symptoms ?? "").trim(),
+      profile.ageGroup ?? "", profile.duration ?? "", String(profile.temperatureC ?? "").trim()]);
+  }
+
   applyAssessment(profile) {
-    return this.acceptResult(this.assess(profile));
+    const input = { ...profile };
+    return this.#review(App.textKey(input), answer => assessTriage(input, answer));
+  }
+
+  applyQuickAssessment(ids, lang = "en") {
+    const choices = [...new Set(ids)].sort();
+    return this.#review(JSON.stringify(["quick", choices]),
+      answer => assessQuickRoute(choices, lang, answer));
   }
 
   applyChatAssessment(profile) {
-    const result = this.assess(profile);
-    if (result.ok && this.document) {
+    const assessment = this.assess(profile);
+    if (!assessment.ok) return assessment;
+    if (assessment.urgency === "routine" && (!profile.duration || !profile.ageGroup)) {
+      return { ok: false, reason: "Ask for age group and duration before routine routing." };
+    }
+    if (this.document && this.#caseKey !== App.textKey(profile)) {
       this.quick.reset();
       this.showMode("text");
       const form = this.document.querySelector("#triage-form");
@@ -73,11 +94,37 @@ export class App {
         form.elements[field].value = profile[field] ?? "";
       }
     }
-    return this.acceptResult(result);
+    return this.applyAssessment(profile);
   }
 
-  acceptResult({ quickSummary, quickDisplay, ...result }) {
+  #review(key, run) {
+    if (this.triage && key === this.#caseKey && !this.editing) {
+      // Reopening an unchanged result (including in another language) is read-only.
+      const view = run(this.#warningAnswer);
+      if (view.quickSummary && view.quickSummary !== this.quickSummary) {
+        this.quickSummary = view.quickSummary;
+        this.quickDisplay = view.quickDisplay;
+        this.renderTriage();
+        this.renderPeers();
+      }
+      if (view.needsClarification) this.#pendingCheck = run;
+      return structuredClone(this.triage);
+    }
+    return this.acceptResult(run(), key, run);
+  }
+
+  confirmWarning(answer, epoch) {
+    if (epoch !== this.caseEpoch || !this.#pendingCheck || !this.triage?.needsClarification ||
+        !["yes", "no", "unsure"].includes(answer)) return { ok: false };
+    const result = this.#pendingCheck(answer);
+    return this.acceptResult(result, this.#caseKey, null, answer);
+  }
+
+  acceptResult({ quickSummary, quickDisplay, ...result }, key = null, run = null, answer) {
     if (!result.ok) return result;
+    this.#caseKey = key;
+    this.#pendingCheck = result.needsClarification ? run : null;
+    this.#warningAnswer = answer;
     this.resetLookup();
     this.permissions.clear();
     this.selectedPeerId = null;
@@ -96,6 +143,9 @@ export class App {
   beginEdit() {
     if (this.editing) return;
     this.editing = true;
+    this.#caseKey = null;
+    this.#warningAnswer = undefined;
+    this.#pendingCheck = null;
     this.resetLookup();
     this.permissions.clear();
     this.selectedPeerId = null;
@@ -430,6 +480,29 @@ export class App {
     return link;
   }
 
+  renderWarningQuestion(box) {
+    const epoch = this.caseEpoch;
+    const zh = Boolean(this.quickDisplay) || /[\u3400-\u9fff]/.test(this.document.querySelector("#symptoms").value);
+    const group = App.element("fieldset", "", "warning-check");
+    group.lang = zh ? "zh-Hans" : "en";
+    const question = zh
+      ? "现在有呼吸或吞咽困难、出血不止、肿胀快速扩大或波及眼周或颈部、严重颌面部外伤中的任何一项吗？"
+      : "Is any of this happening now? Trouble breathing or swallowing, bleeding that will not stop, fast-spreading or eye/neck swelling, or a serious face or jaw injury.";
+    group.append(App.element("legend", question));
+    if (zh) group.append(App.element("p", "如确有上述情况，请立即寻求急救，不要等候预约。"));
+    for (const [answer, label, cn] of [["yes", "Yes", "有"], ["no", "None now", "现在都没有"], ["unsure", "Not sure", "不确定"]]) {
+      const button = App.element("button", zh ? cn : label, "button secondary");
+      button.type = "button";
+      button.dataset.warning = answer;
+      button.onclick = () => {
+        if (!button.isConnected) return;
+        if (this.confirmWarning(answer, epoch).ok) box.focus();
+      };
+      group.append(button);
+    }
+    box.append(group);
+  }
+
   renderTriage() {
     if (!this.document) return;
     const box = this.document.querySelector("#triage-result");
@@ -440,9 +513,12 @@ export class App {
     box.dataset.urgency = this.triage.urgency;
     box.replaceChildren(
       App.element("p", view?.urgency ?? this.triage.urgency, "urgency"),
-      App.element("h3", view?.department ?? this.triage.departmentLabel),
+      App.element("h3", this.triage.needsClarification
+        ? (view ? "请确认当前警示症状" : "Check current warning signs")
+        : (view?.department ?? this.triage.departmentLabel)),
       App.element("p", view?.reason ?? this.triage.reason),
     );
+    if (this.triage.needsClarification) this.renderWarningQuestion(box);
     if (this.quickSummary) box.append(App.element("p", this.quickSummary, "choice-summary"));
     box.append(App.element("p", view?.disclaimer ?? this.triage.disclaimer, "microcopy"),
       App.element("p", (view ? "规则版本 " : "Rule version ") + this.triage.ruleVersion, "microcopy"));
@@ -599,17 +675,12 @@ export class App {
     };
     this.quick = mountQuickRoute(container, {
       onChange: () => this.beginEdit(),
-      onResult: result => {
-        this.acceptResult(result);
-        focusResult();
+      onResult: (ids, lang) => {
+        const result = this.applyQuickAssessment(ids, lang);
+        if (result.ok) focusResult();
+        return result;
       },
-      onLanguage: ({ quickSummary, quickDisplay }) => {
-        if (!this.triage || !this.quickSummary) return;
-        this.quickSummary = quickSummary;
-        this.quickDisplay = quickDisplay;
-        this.renderTriage();
-        this.renderPeers();
-      },
+      onLanguage: (ids, lang) => this.applyQuickAssessment(ids, lang),
     });
     const switchMode = mode => {
       if (this.lookup || (mode === "quick") === !container.hidden) return;
@@ -637,7 +708,7 @@ export class App {
     }
     form.addEventListener("input", () => {
       symptoms.setCustomValidity("");
-      this.beginEdit();
+      if (App.textKey(Object.fromEntries(new FormData(form))) !== this.#caseKey) this.beginEdit();
     });
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
