@@ -18,10 +18,14 @@ Chinese setup and demo instructions: [`docs/QUICKSTART.zh-CN.md`](docs/QUICKSTAR
 
 ### Judge walkthrough
 
-1. Open DENTRA and run the deterministic dental safety routing form.
-2. Open **Explore public peers** and select **Refresh directory**.
-3. Select Aiya, choose **Allow once**, open the clinic, search simulated slots and create a demo appointment.
-4. Return to DENTRA, select Harbor and verify that it exposes slot search but no booking action.
+1. Try **3-question check** in English or Chinese. Select **Crowding or braces**, **No pain** and **No bleeding or warning signs**, then **Show route**. The home page also has a **Braces consultation** shortcut.
+2. Open **View waitlist & more clinics**. Neither clinic lists orthodontics. Join the demo waitlist, then search nearby sample clinics and extend the search through January 18. Holding a sample slot replaces the waitlist entry.
+3. Try **Wisdom tooth pain**. Approve each clinic lookup separately. Aiya can open a demo booking window. Harbor is read-only. Both use fixed January 9–11, 2027 schedules in Wuhan time, replayable on any date.
+4. Try **Trouble swallowing**. The demo pauses scheduling and removes previous matches, waitlist entries, holds and grants.
+
+The waitlist and wider search use fictional data in the current page only. They never
+contact a clinic or collect contact information. Changing the case or reloading
+clears them. Quick routing uses unvalidated demo rules and cannot guide real care.
 
 The deterministic routing, peer directory and clinic pages require no API key. Free-form
 agent chat requires a visitor-provided model key, which remains in that browser.
