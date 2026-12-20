@@ -6,6 +6,7 @@
   <meta name="description" content="DENTRA OpenCare Network: dental safety routing and open agent clinic discovery.">
   <title>DENTRA OpenCare Network</title>
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="quick-route.css">
   <link rel="stylesheet" href="assistant.css">
   <script type="module" src="script.js"></script>
   <script type="module" src="site.js"></script>
@@ -30,7 +31,7 @@
         <h1>Describe the problem once.<br><span>Choose who receives it.</span></h1>
         <p class="lede">Find a dental department and compare two clinics. Your browser can match their openings without sending either clinic your symptoms.</p>
         <div class="hero-actions">
-          <a class="button primary" href="#triage">Start safety routing</a>
+          <a class="button primary" href="#triage" id="start-quick">3-question check · 快速分诊</a>
           <a class="button secondary" href="#peers">Explore public peers</a>
         </div>
       </div>
@@ -40,16 +41,22 @@
         <button type="button" data-example="0"><b>Wisdom tooth pain</b><small>Compare two clinics and try booking</small></button>
         <button type="button" data-example="1"><b>牙龈出血 · Bleeding gums</b><small>See which clinic matches this request</small></button>
         <button type="button" data-example="2"><b>Trouble swallowing</b><small>See why the booking flow stops</small></button>
+        <button type="button" data-example="3"><b>Braces consultation</b><small>Try a wider search or a demo waitlist</small></button>
         <p class="case-note">Synthetic cases and schedules. No diagnosis or real appointments. Use fictional details only.</p>
       </aside>
     </section>
 
     <section id="triage" class="section grid-two" aria-labelledby="triage-heading">
-      <div>
+      <div class="case-input">
         <p class="eyebrow">Step 1</p>
         <h2 id="triage-heading">Dental safety routing</h2>
-        <p>Try a fictional concern in English or Chinese. Local rules suggest a route and may miss warning signs. Do not rely on this demo for medical decisions.</p>
-        <form id="triage-form" class="card form-card">
+        <p class="routing-note">Use fictional cases only. These demo rules can miss warning signs. They cannot diagnose or guide real care.</p>
+        <div class="route-modes" role="group" aria-label="Choose an input method">
+          <button type="button" id="choose-quick" aria-controls="quick-route" aria-pressed="true">3 questions · 快速分诊</button>
+          <button type="button" id="choose-text" aria-controls="triage-form" aria-pressed="false">Type a concern</button>
+        </div>
+        <div id="quick-route"></div>
+        <form id="triage-form" class="card form-card" hidden>
           <label for="symptoms">Main symptom</label>
           <textarea id="symptoms" name="symptoms" rows="3" maxlength="800" required placeholder="Example: severe wisdom tooth pain and facial swelling for two days"></textarea>
           <div class="form-grid">
@@ -76,9 +83,10 @@
         </form>
       </div>
       <div id="triage-result" tabindex="-1" class="card result-card empty" aria-live="polite">
-        <p class="eyebrow">Rule result</p>
-        <h3>No assessment yet</h3>
-        <p>Enter a symptom to see urgency, department and the exact rule version used.</p>
+        <p class="eyebrow">In this browser</p>
+        <h3>Where to start</h3>
+        <p>Answer three short questions for a suggested department and urgency. You choose whether to check a clinic.</p>
+        <p class="microcopy">Real trouble breathing or swallowing, major facial injury or heavy bleeding that will not stop? Seek emergency help now. Do not wait for this demo.</p>
       </div>
     </section>
 
@@ -87,7 +95,8 @@
         <div>
           <p class="eyebrow">Step 2</p>
           <h2 id="peers-heading">Compare clinic agents</h2>
-          <p>Each lookup contacts one clinic for its full demo schedule. The department filter runs here in your browser.</p>
+          <p id="schedule-period">Fixed demo schedule · Jan 9–11, 2027 · Wuhan time (UTC+8). Sample dates can be replayed at any time.</p>
+          <p id="schedule-consent">Compare services locally. Each approved lookup requests one clinic’s public schedule without patient fields.</p>
         </div>
         <div class="directory-controls">
           <button id="refresh-peers" class="button secondary" type="button">Refresh directory</button>
@@ -95,6 +104,7 @@
         </div>
       </div>
       <p id="match-summary" role="status"></p>
+      <section id="alternatives" hidden tabindex="-1" aria-labelledby="options-heading"></section>
       <div id="peer-list" class="peer-grid" aria-live="polite"></div>
       <div id="lookup-receipt" role="status" hidden></div>
       <dialog id="lookup-dialog" aria-labelledby="lookup-title">

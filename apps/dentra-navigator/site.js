@@ -1,8 +1,8 @@
 // Mounts the assistant inside the existing page. Load it with:
 //   <script type="module" src="site.js"></script>
 // The page needs the mount markup from assistant-section.html.
-// DENTRA has no page-local irreversible action. Cross-site appointment confirmation is
-// owned by the selected clinic's window, so this mount needs no page object import.
+// The guided flow and the chat share case changes and clinic permission resets.
+import { App } from "./script.js";
 
 /**
  * Boots the browser runtime in the page's assistant section.
@@ -40,6 +40,7 @@ export class AssistantMount {
         sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
       });
       AssistantMount.engine = booted.engine;
+      App.page.runtimeGrants = booted.engine.consent;
       AssistantMount.defaultReview = booted.engine.onActionConfirm;
       booted.engine.onActionConfirm = AssistantMount.review;
       AssistantMount.defaultConsent = booted.engine.onConsent;
@@ -121,10 +122,16 @@ export class AssistantMount {
    * Focus the card while it waits, then put focus back in the chat.
    *
    * :param info: What the card shows, such as the partner's label and host and the request.
-   * :return: The card's answer, unchanged: "allow", "always" or "decline". The runtime
-   *   allows the call when this returns nothing.
+   * :return: The card's answer, or "decline" if the current case no longer allows it.
    */
   static async consent(info) {
+    const app = App.page;
+    const epoch = app.caseEpoch;
+    // The runtime keys approvals by URL host (including any port), not the full URL.
+    const blocked = () => app !== App.page || app.caseEpoch !== epoch || app.paused ||
+      app.peers.some(peer => app.permissions.get(peer.id)?.scope === "denied" &&
+        new URL(peer.origin).host === info.peerOrigin);
+    if (blocked()) return "decline";
     // defaultConsent() adds the card at once. The card has no role, and the stylesheet
     // hides the status line while it waits, so name the card and focus its title.
     const answer = AssistantMount.defaultConsent(info);
@@ -132,7 +139,7 @@ export class AssistantMount {
     const decision = await answer;
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
-    return decision;
+    return blocked() ? "decline" : decision;
   }
 
   /**

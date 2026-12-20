@@ -23,8 +23,8 @@ class SiteActions {
   static assessSymptomsAction() {
     return {
       name: "assess_symptoms",
-      description: "Run deterministic dental red-flag, urgency and department rules. It returns safety routing, not a diagnosis. Call it whenever symptoms are provided, before suggesting a clinic peer.",
-      effect: "read",
+      description: "Use the visitor's new symptoms to update safety routing on this page before suggesting a clinic. This clears earlier matches, waitlist, demo receipt and local permissions. It does not diagnose or contact clinics. If urgency is not routine, stop scheduling and show the warning. Use get_care_state to review an existing result.",
+      effect: "write",
       inputSchema: {
         type: "object",
         additionalProperties: false,
@@ -36,7 +36,7 @@ class SiteActions {
           temperatureC: { type: "number", minimum: 34, maximum: 43, description: "Temperature in Celsius, only if the visitor gave it." },
         },
       },
-      execute: (args) => App.page.assess(args),
+      execute: (args) => App.page.applyChatAssessment(args),
     };
   }
 
@@ -68,7 +68,7 @@ class SiteActions {
   static setPermissionAction() {
     return {
       name: "set_peer_permission",
-      description: "Call only when the visitor asks to allow or deny the selected peer. Stores a local grant for minimal routing fields. It still does not contact the peer; the runtime shows the official consent card before any cross-origin request.",
+      description: "Call only when the visitor asks to allow or deny the selected peer. Stores a local grant for minimal routing fields. It does not contact the peer. Cross-site chat requests have a separate runtime consent check.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -92,7 +92,7 @@ class SiteActions {
   static revokePermissionAction() {
     return {
       name: "revoke_peer_permission",
-      description: "Call only when the visitor asks to revoke a local peer grant. The next cross-site call must ask again.",
+      description: "Call only when the visitor asks to revoke a local peer grant. Obtain fresh permission before any further request to this peer.",
       effect: "write",
       inputSchema: {
         type: "object",

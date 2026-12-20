@@ -1,11 +1,12 @@
 {
   "version": 1,
   "schemaVersion": "0.1.1",
-  "updatedAt": "2026-12-09T00:00:00Z",
+  "updatedAt": "2026-12-20T00:00:00Z",
   "peers": [
     {
       "id": "aiya-dental-clinic",
       "name": "Aiya Dental Clinic",
+      "departments": ["oral_surgery", "endodontics", "periodontics"],
       "origin": "https://dentra-aiya-clinic.xsde2023.workers.dev",
       "networkName": "aiya_dental_clinic",
       "networkUrl": "https://dentra-aiya-clinic.xsde2023.workers.dev/aiya_dental_clinic",
@@ -17,6 +18,7 @@
     {
       "id": "peer-b-readonly-clinic",
       "name": "Harbor Smile Dental",
+      "departments": ["oral_surgery", "endodontics", "oral_medicine"],
       "origin": "https://dentra-harbor-smile.xsde2023.workers.dev",
       "networkName": "peer_b_readonly_clinic",
       "networkUrl": "https://dentra-harbor-smile.xsde2023.workers.dev/peer_b_readonly_clinic",

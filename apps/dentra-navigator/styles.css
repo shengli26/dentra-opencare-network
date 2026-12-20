@@ -174,3 +174,59 @@ html { scroll-padding-top: 85px; }
 
 .hero h1 span { display: inline-block; text-wrap: balance; }
 .trust-panel button:disabled { opacity: .7; cursor: wait; }
+
+/* Local assessment and replayable schedule alternatives */
+.trust-panel button { padding-block: 11px; }
+.section .routing-note { margin: 0; font-size: .94rem; line-height: 1.5; }
+.route-modes {
+  display: flex; gap: 4px; padding: 4px; margin-top: 16px;
+  background: #e2eeed; border-radius: 14px;
+}
+.route-modes button {
+  flex: 1; min-height: 44px; border: 0; background: transparent; color: #385861;
+  border-radius: 10px; font: inherit; font-weight: 700; padding: 6px 8px; cursor: pointer;
+}
+.route-modes [aria-pressed=true] { background: white; color: var(--blue); box-shadow: 0 2px 5px #124d4d16; }
+#triage-form { margin-top: 14px; }
+.result-card .choice-summary {
+  color: #2f505b; font-size: .91rem; padding-block: 12px;
+  border-block: 1px solid #153e3e24; margin: 12px 0;
+}
+#schedule-period { font-weight: 700; color: #224b55; margin: 0 0 4px; }
+#schedule-consent { font-size: .93rem; margin: 0; }
+.capability-list { margin: 4px 0; }
+.capability-list li.selected { color: var(--mint-ink); font-weight: 750; background: var(--mint); }
+.peer-card .service-note { color: #36535e; font-weight: 650; font-size: .91rem; }
+#alternatives {
+  background: #edf5fc; border: 1px solid #c5dce8; border-radius: 18px;
+  padding: 20px 24px; overflow-wrap: anywhere;
+}
+#alternatives h3 { margin: 0; font-size: 1.2rem; line-height: 1.4; }
+#alternatives p { margin: 0; line-height: 1.5; }
+#alternatives .eyebrow { margin-bottom: 5px; }
+#alternatives .option-note { margin-top: 4px; color: #405c6b; font-size: .9rem; }
+#alternatives .option-caption { margin-top: 14px; color: #294f61; font-weight: 650; }
+.options-actions, .local-row {
+  display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px; align-items: end;
+}
+.local-row {
+  align-items: center; justify-content: space-between; background: white;
+  padding: 12px 16px; border-radius: 12px; border: 1px solid #d4e2ed;
+}
+.local-row small { color: #405c6b; }
+#alternatives .button { font-size: .91rem; min-height: 44px; padding: 8px 14px; }
+.options-actions label { font-size: .88rem; }
+.options-actions select { margin: 4px 0 0; min-height: 44px; padding: 8px 12px; }
+@media (min-width:821px) {
+  #triage { grid-template-columns: 1.35fr 1fr; }
+  #triage .result-card { position: sticky; top: 96px; align-self: start; margin-top: 40px; }
+}
+@media (max-width:640px) {
+  #alternatives { padding: 15px; }
+  .options-actions > *, .local-row .button { width: 100%; }
+  .route-modes button { font-size: .85rem; }
+  .route-modes button:first-child { flex: 1.25; }
+  .hero-actions .button { line-height: 1.35; padding: 8px 10px; }
+  .result-card .button { margin-right: 0; display: flex; }
+  .result-card .another { display: inline-block; padding-block: 6px; }
+}

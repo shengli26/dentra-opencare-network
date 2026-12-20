@@ -1,6 +1,8 @@
 import { knownClinic, publicSlots, requestBooking } from "./clinic-lookup.js";
 import { assessTriage, CLINICAL_RULE_VERSION } from "./shared/clinical-rules/index.js";
 import { SCHEMA_VERSION } from "./shared/shared-schemas/index.js";
+import { mountQuickRoute } from "./quick-route.js";
+import { clinicSummary, renderAlternatives, renderServices, searchState, showAlternatives } from "./access-options.js";
 
 export class App {
   static PEER_IDS = ["aiya-dental-clinic", "peer-b-readonly-clinic"];
@@ -13,15 +15,27 @@ export class App {
     this.selectedPeerId = null;
     this.permissions = new Map();
     this.provenance = [];
+    this.caseEpoch = 0;
+    this.editing = false;
+    this.waitlist = null;
+    this.localSearch = {};
     this.version = 0;
   }
 
   getState() {
+    const { kind, matches, checked } = searchState(this);
     return {
       today: new Date().toISOString().slice(0, 10),
       ruleVersion: CLINICAL_RULE_VERSION,
       schemaVersion: SCHEMA_VERSION,
       triage: this.triage ? structuredClone(this.triage) : null,
+      scheduling: {
+        status: this.editing ? "editing" : !this.triage ? "not_assessed" :
+          this.receipt ? "demo_confirmed" : kind,
+        schedule: "Fixed demo · Jan 9–11, 2027 · Wuhan (UTC+8)",
+        checked, matches,
+        localOptions: showAlternatives(this, kind),
+      },
       peers: structuredClone(this.peers),
       selectedPeerId: this.selectedPeerId,
       permissions: structuredClone([...this.permissions.values()]),
@@ -44,17 +58,60 @@ export class App {
   }
 
   applyAssessment(profile) {
+    return this.acceptResult(this.assess(profile));
+  }
+
+  applyChatAssessment(profile) {
     const result = this.assess(profile);
+    if (result.ok && this.document) {
+      this.quick.reset();
+      this.showMode("text");
+      const form = this.document.querySelector("#triage-form");
+      form.reset();
+      form.elements.symptoms.setCustomValidity("");
+      for (const field of ["symptoms", "ageGroup", "duration", "temperatureC"]) {
+        form.elements[field].value = profile[field] ?? "";
+      }
+    }
+    return this.acceptResult(result);
+  }
+
+  acceptResult({ quickSummary, quickDisplay, ...result }) {
     if (!result.ok) return result;
     this.resetLookup();
     this.permissions.clear();
     this.selectedPeerId = null;
+    this.editing = false;
+    // Choice labels are for the visitor only. Never include them in getState or the log.
+    this.quickSummary = quickSummary;
+    this.quickDisplay = quickDisplay;
     this.triage = result;
     this.version += 1;
     this.record("triage", this.currentOrigin(), "assess_symptoms", result.urgency);
     this.renderTriage();
     this.renderPeers();
     return structuredClone(result);
+  }
+
+  beginEdit() {
+    if (this.editing) return;
+    this.editing = true;
+    this.resetLookup();
+    this.permissions.clear();
+    this.selectedPeerId = null;
+    this.triage = null;
+    this.quickDisplay = this.quickSummary = null;
+    this.version++;
+    const box = this.document?.querySelector("#triage-result");
+    if (box) {
+      box.lang = "en";
+      box.removeAttribute("data-urgency");
+      box.classList.add("empty");
+      box.replaceChildren(App.element("h3", "Finish this check first"),
+        App.element("p", "Scheduling is paused. A new case clears earlier matches, holds, waitlist entries and clinic permissions."),
+        App.element("p", "完成本次分诊后才能查询号源。更改病例将清除原有匹配、候补和授权。", "microcopy"));
+    }
+    this.renderPeers();
   }
 
   async readPeerDirectory() {
@@ -83,6 +140,7 @@ export class App {
       this.peers = directory.peers;
       this.version += 1;
       this.record("discovery", this.currentOrigin(), "agent-directory.json", `found:${this.peers.length}`);
+      this.renderTriage();
       this.renderPeers();
       if (status) {
         const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
@@ -120,6 +178,7 @@ export class App {
   }
 
   selectPeer(peerId) {
+    if (this.paused) return { ok: false, reason: "Clinic actions are paused for this case." };
     if (!App.PEER_IDS.includes(peerId) || !this.peers.some((peer) => peer.id === peerId && knownClinic(peer) && peer.trust.status === "pass")) {
       return { ok: false, reason: "Choose a peer returned by the public directory.", field: "peerId" };
     }
@@ -141,6 +200,7 @@ export class App {
   }
 
   setPermission({ peerId, scope, fields }) {
+    if (this.paused) return { ok: false, reason: "Clinic actions are paused for this case." };
     if (!peerId || peerId !== this.selectedPeerId || !this.peers.some(p => p.id === peerId && knownClinic(p))) {
       return { ok: false, reason: "Select this peer before granting permission.", field: "peerId" };
     }
@@ -167,6 +227,9 @@ export class App {
       return { ok: true, grant: structuredClone(existing), unchanged: true, version: this.version };
     }
     if (scope === "denied") {
+      this.caseEpoch++;
+      const peer = this.peers.find(p => p.id === peerId);
+      if (peer) this.runtimeGrants?.delete(new URL(peer.origin).host);
       this.schedules.delete(peerId);
       if (this.lookupPeer === peerId) this.lookup?.abort();
     }
@@ -180,6 +243,9 @@ export class App {
   revokePermission(peerId) {
     const existed = this.permissions.delete(peerId);
     if (!existed) return { ok: false, reason: "This peer has no active grant.", field: "peerId" };
+    this.caseEpoch++;
+    const peer = this.peers.find(p => p.id === peerId);
+    if (peer) this.runtimeGrants?.delete(new URL(peer.origin).host);
     this.version += 1;
     this.record("consent", this.currentOrigin(), "revoke_peer_permission", `${peerId}:revoked`);
     this.renderPeers();
@@ -201,17 +267,29 @@ export class App {
   }
 
   resetLookup() {
+    this.caseEpoch++;
+    this.runtimeGrants?.clear();
+    const dialog = this.document?.querySelector("#lookup-dialog");
+    if (dialog?.open) {
+      dialog.onclose = null;
+      this.document.querySelector("#lookup-allow").onclick = null;
+      dialog.close();
+    }
     this.lookup?.abort();
     this.lookup = null;
     this.lookupPeer = null;
     this.schedules.clear();
     this.receipt = null;
+    this.waitlist = null;
+    this.localSearch = {};
+    const permissionStatus = this.document?.querySelector("#permission-status");
+    if (permissionStatus) permissionStatus.textContent = "";
     const box = this.document?.querySelector("#lookup-receipt");
     if (box) box.hidden = true;
   }
 
   get paused() {
-    return this.triage && this.triage.urgency !== "routine";
+    return this.editing || Boolean(this.triage && this.triage.urgency !== "routine");
   }
 
   renderAvailability(card, peer) {
@@ -221,19 +299,22 @@ export class App {
     const locked = this.paused || peer.trust.status !== "pass" ||
       this.permissions.get(peer.id)?.scope === "denied";
     if (locked) {
-      panel.append(el("p", this.paused ? "Demo scheduling paused." : "Lookup blocked. Check clinic access."));
+      const denied = this.permissions.get(peer.id)?.scope === "denied";
+      panel.append(el("p", this.paused ? "Demo scheduling paused." :
+        denied ? "You denied access to this clinic." : "Technical checks failed. Lookup paused."));
+      if (denied && !this.paused) panel.append(App.link("#activity", "Review permissions"));
     } else if (schedule?.error) {
       panel.append(el("p", "Could not verify this schedule. No appointment was requested."));
     } else if (schedule) {
       const match = schedule.filter(s => !this.triage || s.department === this.triage.department);
       const label = match.length ? match.length + (match.length === 1 ? " matching slot" : " matching slots") : "No matching slots";
-      panel.append(el("strong", label), el("p", "Fixed demo dates · Wuhan time (UTC+8)", "microcopy"));
+      panel.append(el("strong", match.length ? label : clinicSummary(this, peer)));
       for (const slot of match) {
         const line = el("div", "", "slot-row");
         const text = el("span", slot.date + " · " + slot.time);
         text.append(el("small", slot.department.replaceAll("_", " ")));
         line.append(text);
-        if (peer.writeEnabled && this.triage && !this.receipt) {
+        if (peer.writeEnabled && this.triage && !this.receipt && !this.localSearch.hold) {
           const book = el("button", "Book demo", "button secondary");
           book.type = "button";
           book.disabled = Boolean(this.lookup);
@@ -258,7 +339,7 @@ export class App {
   }
 
   confirmAction(peer, slot = null) {
-    if (this.lookup || this.paused || this.receipt || !knownClinic(peer) ||
+    if (this.lookup || this.paused || this.receipt || (slot && this.localSearch.hold) || !knownClinic(peer) ||
         this.permissions.get(peer.id)?.scope === "denied" || !this.peers.includes(peer)) return;
     if (slot && (!this.triage || slot.department !== this.triage.department ||
         !this.schedules.get(peer.id)?.includes(slot) || !peer.writeEnabled)) return;
@@ -274,6 +355,7 @@ export class App {
     const allow = this.document.querySelector("#lookup-allow");
     allow.textContent = slot ? "Open clinic window" : "Allow one lookup";
     dialog.returnValue = "";
+    const epoch = this.caseEpoch;
     dialog.onclose = () => {
       if (dialog.returnValue !== "allow") {
         this.record("cancelled", this.currentOrigin(), action, peer.id + " · nothing sent");
@@ -283,7 +365,7 @@ export class App {
     allow.onclick = event => {
       event.preventDefault();
       dialog.close("allow");
-      if (this.paused || !this.peers.includes(peer) || this.permissions.get(peer.id)?.scope === "denied") return;
+      if (epoch !== this.caseEpoch || this.paused || !this.peers.includes(peer) || this.permissions.get(peer.id)?.scope === "denied") return;
       void this.performAction(peer, slot, action);
     };
     dialog.showModal();
@@ -308,6 +390,10 @@ export class App {
         const receipt = await requestBooking(peer, slot, signal);
         if (this.lookup !== controller) return;
         this.receipt = receipt;
+        if (receipt) {
+          this.waitlist = null;
+          this.localSearch = {};
+        }
         this.record("booking", peer.origin, action, receipt || "not confirmed");
         this.notice(receipt ? "Demo confirmed · " + receipt + " · " + slot.date + " at " + slot.time +
           " · " + peer.name + ". No name or phone returned. No real appointment was made."
@@ -348,21 +434,27 @@ export class App {
     if (!this.document) return;
     const box = this.document.querySelector("#triage-result");
     if (!box || !this.triage) return;
+    const view = this.quickDisplay;
+    box.lang = view ? "zh-Hans" : "en";
     box.classList.remove("empty");
     box.dataset.urgency = this.triage.urgency;
     box.replaceChildren(
-      App.element("p", this.triage.urgency, "urgency"),
-      App.element("h3", this.triage.departmentLabel),
-      App.element("p", this.triage.reason),
-      App.element("p", this.triage.disclaimer, "microcopy"),
-      App.element("p", `Rule version ${this.triage.ruleVersion}`, "microcopy"),
+      App.element("p", view?.urgency ?? this.triage.urgency, "urgency"),
+      App.element("h3", view?.department ?? this.triage.departmentLabel),
+      App.element("p", view?.reason ?? this.triage.reason),
     );
+    if (this.quickSummary) box.append(App.element("p", this.quickSummary, "choice-summary"));
+    box.append(App.element("p", view?.disclaimer ?? this.triage.disclaimer, "microcopy"),
+      App.element("p", (view ? "规则版本 " : "Rule version ") + this.triage.ruleVersion, "microcopy"));
     if (this.paused) {
-      box.append(App.element("strong", "Demo booking paused for this case."));
+      box.append(App.element("strong", view ? "当前已暂停模拟预约。" : "Demo booking paused for this case."));
     } else {
-      box.append(App.link("#peers", "Compare clinic schedules ↓", "button primary"));
+      const uncovered = searchState(this).kind === "unlisted";
+      box.append(App.link("#peers", uncovered
+        ? (view ? "查看候补和更多诊所 ↓" : "View waitlist & more clinics ↓")
+        : (view ? "比较诊所排班 ↓" : "Compare clinic schedules ↓"), "button primary"));
     }
-    box.append(App.link("#top", "Try another case", "another"));
+    box.append(App.link("#top", view ? "试试其他案例" : "Try another case", "another"));
   }
 
   renderPeers() {
@@ -371,13 +463,27 @@ export class App {
     if (!list) return;
     list.replaceChildren();
     const summary = this.document.querySelector("#match-summary");
-    const schedules = [...this.schedules.values()].filter(Array.isArray);
-    const count = schedules.flat().filter(slot => slot.department === this.triage?.department).length;
-    for (const button of this.document.querySelectorAll("[data-example], #triage-form button")) button.disabled = Boolean(this.lookup);
-    summary.textContent = this.paused ? "Scheduling paused. See your safety result above." :
-      this.triage ? this.triage.departmentLabel + " · " + schedules.length + " of " + this.peers.length +
-      " clinics checked" + (schedules.length ? " · " + count + (count === 1 ? " matching slot" : " matching slots") : "") :
+    const state = searchState(this);
+    const zh = Boolean(this.quickDisplay);
+    for (const [id, text] of [
+      ["peers-heading", "对比两家诊所"],
+      ["schedule-period", "固定模拟排班 · 2027 年 1 月 9–11 日 · 武汉时间（UTC+8）。演示可随时重放。"],
+      ["schedule-consent", "本地对比科室。每次查询排班前单独征求同意，不发送患者信息。"],
+    ]) {
+      const node = this.document.getElementById(id);
+      node.dataset.english ??= node.textContent;
+      node.textContent = zh ? text : node.dataset.english;
+      node.lang = zh ? "zh-Hans" : "en";
+    }
+    for (const button of this.document.querySelectorAll("[data-example], #triage-form button, .route-modes button")) {
+      button.disabled = Boolean(this.lookup);
+    }
+    this.document.querySelector("#quick-route").inert = Boolean(this.lookup);
+    summary.textContent = this.editing ? "Finish the safety check before checking availability." :
+      this.paused ? (zh ? "已暂停预约，请查看上方分诊提示。" : "Scheduling paused. See your safety result above.") :
+      this.triage ? state.summary :
       "Browse public schedules or run safety routing to match a department.";
+    renderAlternatives(this, state);
     if (!this.peers.length) {
       list.append(App.element("p", "Loading the public peer directory…"));
       return;
@@ -394,11 +500,12 @@ export class App {
       const trust = App.element("div", "", "trust-row");
       trust.append(App.element("span", "", "trust-dot"), App.element("span", peer.trust.status === "pass" ? "Technical checks passed" : "Trust check failed"));
       card.append(
-        App.element("p", peer.writeEnabled ? "Read + booking" : "Read only", "status-chip"),
+        App.element("p", peer.writeEnabled ? (zh ? "可查询和模拟预约" : "Read + booking") : (zh ? "仅查询" : "Read only"), "status-chip"),
         App.element("h3", peer.name),
         App.element("p", peer.origin, "origin"),
         trust,
       );
+      renderServices(this, card, peer);
       this.renderAvailability(card, peer);
       if (!this.paused) card.append(choose);
       list.append(card);
@@ -473,13 +580,54 @@ export class App {
     return element;
   }
 
+  showMode(mode) {
+    const quick = mode === "quick";
+    this.document.querySelector("#triage-form").hidden = quick;
+    this.document.querySelector("#quick-route").hidden = !quick;
+    this.document.querySelector("#choose-quick").setAttribute("aria-pressed", String(quick));
+    this.document.querySelector("#choose-text").setAttribute("aria-pressed", String(!quick));
+  }
+
   mount() {
     const form = this.document.querySelector("#triage-form");
     const symptoms = form.elements.symptoms;
-    const examples = ["Wisdom tooth pain for two days", "最近几天刷牙时牙龈出血", "I have trouble swallowing"];
+    const container = this.document.querySelector("#quick-route");
+    const focusResult = () => {
+      const box = this.document.querySelector("#triage-result");
+      box.focus({ preventScroll: true });
+      box.scrollIntoView({ block: "center" });
+    };
+    this.quick = mountQuickRoute(container, {
+      onChange: () => this.beginEdit(),
+      onResult: result => {
+        this.acceptResult(result);
+        focusResult();
+      },
+      onLanguage: ({ quickSummary, quickDisplay }) => {
+        if (!this.triage || !this.quickSummary) return;
+        this.quickSummary = quickSummary;
+        this.quickDisplay = quickDisplay;
+        this.renderTriage();
+        this.renderPeers();
+      },
+    });
+    const switchMode = mode => {
+      if (this.lookup || (mode === "quick") === !container.hidden) return;
+      this.beginEdit();
+      this.quick.reset();
+      form.reset();
+      symptoms.setCustomValidity("");
+      this.showMode(mode);
+    };
+    this.document.querySelector("#start-quick").onclick = () => switchMode("quick");
+    this.document.querySelector("#choose-quick").onclick = () => switchMode("quick");
+    this.document.querySelector("#choose-text").onclick = () => switchMode("text");
+    const examples = ["Wisdom tooth pain for two days", "最近几天刷牙时牙龈出血", "I have trouble swallowing", "I want braces for crooked teeth"];
     for (const button of this.document.querySelectorAll("[data-example]")) {
       button.addEventListener("click", () => {
         if (this.lookup) return;
+        this.quick.reset();
+        this.showMode("text");
         form.reset();
         symptoms.setCustomValidity("");
         symptoms.value = examples[Number(button.dataset.example)];
@@ -489,16 +637,7 @@ export class App {
     }
     form.addEventListener("input", () => {
       symptoms.setCustomValidity("");
-      if (!this.triage) return;
-      this.triage = null;
-      this.resetLookup();
-      this.permissions.clear();
-      this.selectedPeerId = null;
-      this.version++;
-      const result = this.document.querySelector("#triage-result");
-      result.removeAttribute("data-urgency");
-      result.replaceChildren(App.element("h3", "Run safety rules again"), App.element("p", "The case changed. Prior matches and chat grants were cleared."));
-      this.renderPeers();
+      this.beginEdit();
     });
     form?.addEventListener("submit", (event) => {
       event.preventDefault();
@@ -511,9 +650,7 @@ export class App {
       });
       symptoms.setCustomValidity(result.ok ? "" : result.reason);
       if (!result.ok) return symptoms.reportValidity();
-      const box = this.document.querySelector("#triage-result");
-      box.focus({ preventScroll: true });
-      box.scrollIntoView({ block: "center" });
+      focusResult();
     });
     this.document.querySelector("#refresh-peers")?.addEventListener("click", () => {
       void this.refreshPeerDirectory().catch(() => {
