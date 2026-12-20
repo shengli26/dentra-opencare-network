@@ -93,7 +93,9 @@ test("an urgent chat assessment clears the previous receipt and invalid input ca
   assert.equal(result.urgency, "urgent");
   assert.equal(app.receipt, null);
   assert.equal(app.paused, true);
-  await assert.rejects(run("assess_symptoms", { symptoms: "Toothache" }), /Missing arguments/);
+  const incomplete = await run("assess_symptoms", { symptoms: "Toothache" });
+  assert.equal(incomplete.ok, false);
+  assert.match(incomplete.reason, /age group and duration/);
   assert.equal((await run("assess_symptoms", profile("  "))).ok, false);
   assert.equal(app.paused, true);
 });
@@ -127,4 +129,13 @@ test("a pending chat consent cannot carry over to a different routine case", asy
   app.beginEdit();
   assert.equal(await consent(peers[0]), "decline");
   assert.equal(card.callCount(), 1);
+});
+
+test("the chat tool checks danger before collecting age and duration", async t => {
+  const { app, run } = setup(t, "I want braces");
+  const result = await run("assess_symptoms", { symptoms: "I have trouble breathing" });
+  assert.equal(result.urgency, "emergency");
+  assert.equal(app.paused, true);
+  assert.equal(app.permissions.size, 0);
+  assert.equal(app.schedules.size, 0);
 });
