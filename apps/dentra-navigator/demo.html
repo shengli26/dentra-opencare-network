@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="strict-origin">
+  <meta name="description" content="Try synthetic DENTRA routing comparisons and a two-role waitlist simulation.">
+  <title>Interactive demo · DENTRA OpenCare Network</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./demo.css">
+  <link rel="stylesheet" href="./demo-inspector.css">
+  <script type="module" src="./demo.js"></script>
+</head>
+<body>
+  <header>
+    <div class="shell bar">
+      <a class="brand" href="./" aria-label="DENTRA home">
+        <svg width="36" height="36" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="10" fill="currentColor"/><g transform="translate(2 1) scale(.87)" fill="white"><path d="M16 6C7 1 2 8 6 16C8 20 8 28 11 28C14 28 13 18 16 18C19 18 18 28 21 28C24 28 24 20 26 16C30 8 25 1 16 6Z"/><path d="M12 10Q15 12 19 10" fill="none" stroke="#007567" stroke-width="1.7" stroke-linecap="round"/></g></svg>
+        <span>DENTRA<small>OpenCare Network</small></span>
+      </a>
+      <a class="back" href="./">Patient site <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="shell">
+    <div class="intro">
+      <div>
+        <p class="kicker">Interactive demo</p>
+        <h1 id="headline">What changes a referral?</h1>
+      </div>
+      <p class="scope">Synthetic cases only. <br>No API key or real appointments.</p>
+    </div>
+    <nav class="sections" aria-label="Walkthrough">
+      <a href="#decisions" id="decisions-link" aria-current="page"><span>01</span> Decision inspector</a>
+      <a href="#waitlist" id="waitlist-link"><span>02</span> Waitlist handoff</a>
+    </nav>
+    <noscript>Enable JavaScript to run the simulated cases.</noscript>
+    <section id="decisions" aria-label="Decision inspector"></section>
+    <section id="waitlist" hidden aria-label="Waitlist handoff">
+      <div class="role-line">
+        <div class="switch" role="group" aria-label="Simulated role">
+          <button data-role="patient" aria-pressed="true">Patient</button>
+          <button data-role="staff" aria-pressed="false">Clinic staff</button>
+        </div>
+        <span>One fictional case · Switch roles to try both sides</span>
+      </div>
+      <div class="handoff-grid">
+        <article class="workbench">
+          <p id="role-name" class="kicker"></p>
+          <h2 id="task" tabindex="-1"></h2>
+          <p id="direction"></p>
+          <div id="content"></div>
+          <div id="commands"></div>
+          <div id="feedback" role="status" aria-live="polite"></div>
+        </article>
+        <aside aria-labelledby="timeline-heading">
+          <div class="timeline-title"><h2 id="timeline-heading">Case activity</h2><span id="sync"></span></div>
+          <ol id="timeline"></ol>
+          <p class="aside-note">Fixed sample schedule · January 2027, Wuhan (UTC+8). No clinic is contacted.</p>
+        </aside>
+      </div>
+    </section>
+    <footer>
+      <span>For demonstration only. These rules have not been clinically validated.</span>
+      <a href="https://github.com/shengli26/dentra-opencare-network/tree/main/tests" target="_blank" rel="noopener noreferrer">See the routing tests ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

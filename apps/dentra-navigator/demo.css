@@ -1,0 +1,98 @@
+:root {
+  color-scheme: light;
+  --ink: #122f36;
+  --teal: #007567;
+  --muted: #51696e;
+  --line: #d6e4e1;
+  --soft: #ecf7f2;
+  color: var(--ink);
+  background: #f5f8f6;
+  font: 16px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+[hidden] { display: none !important }
+button, a, input { -webkit-tap-highlight-color: transparent }
+button { font: inherit; cursor: pointer; color: inherit }
+button:disabled { cursor: progress; opacity: .65 }
+a { color: var(--teal); text-underline-offset: 4px }
+:focus-visible { outline: 3px solid #189c94; outline-offset: 4px }
+header { background: white; border-bottom: 1px solid var(--line) }
+.shell { margin-inline: auto; width: min(1136px, calc(100% - 80px)) }
+.bar, .intro, .role-line, .timeline-title, .slip div, footer {
+  display: flex; justify-content: space-between; gap: 16px; align-items: center;
+}
+.bar { min-height: 70px }
+.brand { display: flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 860; line-height: 1.24; letter-spacing: .035em; text-decoration: none }
+.brand svg { color: var(--teal) }
+.brand small { display: block; color: var(--muted); font-size: .72rem; letter-spacing: .02em; font-weight: 600 }
+.back { font-weight: 650; font-size: .9rem; text-decoration: none }
+.back:hover { text-decoration: underline }
+.intro { margin: 38px 0 24px; align-items: end }
+.kicker { color: var(--teal); font-weight: 800; font-size: .76rem; letter-spacing: .115em; text-transform: uppercase }
+h1 { font-size: clamp(2rem, 4.1vw, 3.3rem); margin-top: 7px; line-height: 1.08; letter-spacing: -.05em }
+.scope { text-align: right; color: var(--muted); font-size: .9rem }
+.sections { display: flex; gap: 30px; margin-bottom: 26px; border-bottom: 1px solid #cbded9 }
+.sections a { display: flex; align-items: center; gap: 9px; border-bottom: 3px solid transparent; margin-bottom: -1px; padding: 13px 0; font-weight: 700; text-decoration: none; color: var(--muted) }
+.sections a[aria-current], .sections a:hover { color: var(--teal); border-bottom-color: currentColor }
+.sections a span { font-size: .76rem; font-weight: 700; font-variant-numeric: tabular-nums }
+.role-line { margin: 0 0 18px; font-size: .91rem; color: var(--muted) }
+.switch { background: #e3eeea; display: flex; gap: 3px; padding: 4px; border-radius: 12px }
+.switch button { padding: 0 20px; min-height: 42px; border: none; border-radius: 9px; font-weight: 700; background: transparent }
+.switch button[aria-pressed="true"] { color: white; background: var(--teal) }
+.handoff-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px }
+.handoff-grid > * { min-width: 0; padding: clamp(22px, 3.1vw, 36px); border-radius: 16px; border: 1px solid var(--line); background: white }
+#task { font-size: clamp(1.45rem, 2.5vw, 1.95rem); letter-spacing: -.04em; line-height: 1.17; margin: 10px 0 12px; outline: none }
+#direction, .disclosure, #feedback, .aside-note, #timeline p, .slip span { color: var(--muted) }
+#content { margin: 24px 0 }
+#content fieldset { border: 0; padding: 0; display: flex; flex-wrap: wrap; margin: 0; gap: 9px; min-width: 0 }
+#content legend { font-weight: 700; margin-bottom: 10px; padding: 0 }
+#content label { position: relative; cursor: pointer }
+#content input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer }
+#content label span { display: block; border: 1px solid #c5d5d0; background: white; border-radius: 10px; font-size: .94rem; font-weight: 640; padding: 10px 15px }
+#content label input:checked + span { color: var(--teal); border-color: currentColor; background: var(--soft); box-shadow: inset 0 0 0 1px currentColor }
+#content label input:focus-visible + span { outline: 3px solid var(--teal); outline-offset: 3px }
+.disclosure, #feedback, .aside-note { font-size: .86rem; margin-top: 20px; line-height: 1.6 }
+#commands { display: flex; flex-wrap: wrap; gap: 12px }
+#commands button { padding: 12px 18px; background: var(--teal); color: white; font-weight: 720; border-radius: 10px; border: 1px solid transparent }
+#commands button:not(:disabled):hover { background: #075448 }
+#commands button.quiet { color: var(--teal); background: white; border-color: #b7d4cd }
+#commands button.quiet:hover:not(:disabled) { background: var(--soft) }
+#feedback:empty { display: none }
+.slip { border-radius: 12px; padding: 12px 18px; background: #f2f8f5; font-size: .94rem }
+.slip div { padding: 7px 0 }
+.slip strong { text-align: right }
+.timeline-title h2 { font-size: 1.2rem; letter-spacing: -.015em }
+#sync { color: var(--teal); font-size: .82rem; font-weight: 730 }
+#timeline { margin: 25px 0; padding: 0; list-style: none }
+#timeline li { padding-left: 29px; position: relative; font-size: .94rem }
+#timeline li:not(:last-child) { padding-bottom: 18px }
+#timeline li::before { content: ""; position: absolute; top: 4px; left: 0; width: 12px; height: 12px; border-radius: 50%; border: 2px solid #c3d4d0; background: white }
+#timeline li.done::before { background: var(--teal); border-color: var(--teal); box-shadow: inset 0 0 0 3px white }
+#timeline li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 22px; bottom: 0; width: 2px; background: var(--line) }
+#timeline p { font-size: .88rem; margin-top: 3px }
+.aside-note { border-top: 1px solid var(--line); padding-top: 16px }
+footer { margin: 24px 0 48px; font-size: .84rem; color: var(--muted); flex-wrap: wrap }
+@media (max-width: 860px) {
+  .shell { width: calc(100% - 40px) }
+  .intro { margin: 24px 0 12px; align-items: start; flex-direction: column; gap: 10px }
+  .scope { text-align: left; font-size: .82rem }
+  .scope br { display: none }
+  .handoff-grid { grid-template-columns: 1fr; gap: 14px }
+  .role-line { align-items: start; flex-direction: column; gap: 8px }
+  .role-line > span { font-size: .82rem }
+}
+@media (max-width: 520px) {
+  .shell { width: calc(100% - 30px) }
+  .bar { min-height: 61px }
+  .sections { gap: 16px; margin-bottom: 16px }
+  .sections a { font-size: .85rem; gap: 5px; padding: 12px 0; line-height: 1.25; flex: 1 }
+  .sections a span { font-size: .67rem }
+  .handoff-grid > * { padding: 20px 17px }
+  #content fieldset { gap: 6px }
+  #content label span { padding: 11px 8px; font-size: .82rem }
+  .slip { padding: 9px 12px; font-size: .86rem }
+  .switch { width: 100% }
+  .switch button { flex: 1; padding: 0 8px }
+  #commands button { width: 100% }
+}

@@ -1,5 +1,7 @@
-// All entries in this catalog are fictional. There is no network request,
-// real waitlist, persistent storage, or inference about an outside clinic.
+import { cloudEnabled, createToken, waitlistRequest } from "./waitlist-client.js";
+
+// This catalog and the default waitlist are local simulations. Only the
+// separate, opt-in copy below can send a demo entry to DENTRA.
 const samples = {
   pediatric:      ["Family", "家庭", "10 09:30", "13 15:00"],
   orthodontics:   ["Family", "家庭", "11 10:00", "16 13:30"],
@@ -101,6 +103,95 @@ export function showAlternatives(app, kind) {
     (explanations[kind] || app.localSearch.view || app.localSearch.hold || app.waitlist));
 }
 
+// Never add the capability, reference or server reply to chat state, the
+// activity log or browser storage. Retrying a save reuses the same token.
+const copies = new WeakMap();
+const copyDepartments = new Set(["pediatric", "orthodontics", "prosthodontics", "implant"]);
+
+async function cancelCopy(copy) {
+  if (!copy.token) return;
+  try {
+    await copy.request(copy.token, "cancel");
+  } catch {
+    // A failed cancellation must never block a safety stop. Copies expire.
+  }
+}
+
+export function clearWaitlist(app) {
+  const copy = copies.get(app.waitlist);
+  app.waitlist = null;
+  // In-flight saves cancel themselves once the join has settled.
+  if (copy && !copy.pending) void cancelCopy(copy);
+}
+
+export async function saveDemoCopy(app, entry, epoch) {
+  if (!entry || app.waitlist !== entry || epoch !== app.caseEpoch || app.lookup ||
+      !copyDepartments.has(entry.department) || entry.department !== app.triage?.department ||
+      !showAlternatives(app, searchState(app).kind)) return false;
+  const copy = copies.get(entry) ?? {};
+  if (copy.pending || copy.saved) return false;
+  copy.pending = true;
+  copies.set(entry, copy);
+  try {
+    if (app.waitlist !== entry || app.paused) return false;
+    copy.token ??= createToken();
+    copy.request = waitlistRequest;
+    const { department, preference } = entry;
+    const result = await waitlistRequest(copy.token, "join", { department, preference });
+    copy.saved = result?.status === "waiting" && result.department === department &&
+      result.preference === preference;
+    return Boolean(copy.saved && app.waitlist === entry);
+  } catch {
+    return false;
+  } finally {
+    copy.pending = false;
+    if (app.waitlist !== entry) await cancelCopy(copy);
+  }
+}
+
+function renderCopyOption(app, entry, panel, t) {
+  if (!cloudEnabled || !copyDepartments.has(entry.department)) return;
+  const el = app.constructor.element;
+  const epoch = app.caseEpoch;
+  const copy = copies.get(entry);
+  const details = el("details", "", "waitlist-copy");
+  const summary = el("summary", copy?.saved
+    ? t("Demo copy saved with DENTRA", "模拟副本已保存到 DENTRA")
+    : t("Optional · Save a demo copy with DENTRA", "可选 · 将模拟副本保存到 DENTRA"));
+  details.append(summary, el("p", t(
+    "Use fictional cases only. DENTRA stores the department, preferred time, random ID, status and timestamp for up to 30 days. No symptoms or contact details are sent. No clinic is contacted, booked or notified.",
+    "仅限虚构案例。DENTRA 最多保存 30 天，内容包括科室、时段偏好、随机编号、状态和时间。不会上传症状或联系方式，不联系诊所、不预约、不发通知。"
+  )), el("p", t(
+    "Reloading clears your view. Leaving the waitlist, holding a slot or changing cases requests cancellation. If it fails, the copy expires automatically.",
+    "刷新后本页不再显示记录。退出候补、模拟留号或更改病例时会尝试取消副本。若未成功，副本到期后自动失效。"
+  )));
+  details.open = Boolean(copy && !copy.saved);
+  if (!copy?.saved) {
+    const status = el("p", "");
+    status.setAttribute("role", "status");
+    if (copy && !copy.pending) status.textContent = t(
+      "Save unconfirmed. Your local place is unchanged. You can retry safely.",
+      "未能确认保存。本地候补未受影响，可重试。");
+    const save = el("button", copy?.pending ? t("Saving…", "保存中…") :
+      copy ? t("Retry save", "重试保存") : t("Agree and save copy", "同意并保存副本"), "button secondary");
+    save.type = "button";
+    save.disabled = Boolean(copy?.pending || app.lookup);
+    save.onclick = async () => {
+      if (!save.isConnected || !details.open || save.disabled) return;
+      save.disabled = true;
+      save.textContent = t("Saving…", "保存中…");
+      status.textContent = "";
+      await saveDemoCopy(app, entry, epoch);
+      if (app.waitlist !== entry) return;
+      const focused = details.contains(app.document.activeElement);
+      renderAlternatives(app, searchState(app));
+      if (focused) panel.querySelector(".waitlist-copy summary")?.focus({ preventScroll: true });
+    };
+    details.append(status, save);
+  }
+  panel.append(details);
+}
+
 // Only the current case can act on a visible alternative. A pending clinic
 // request, safety warning, or confirmed appointment always takes precedence.
 export function localAction(app, action, value, epoch) {
@@ -120,7 +211,7 @@ export function localAction(app, action, value, epoch) {
       break;
     case "leave":
       if (!app.waitlist) return false;
-      app.waitlist = null;
+      clearWaitlist(app);
       break;
     case "nearby":
       local.view = "nearby";
@@ -134,7 +225,7 @@ export function localAction(app, action, value, epoch) {
       const slot = nearbySlots(department, local.wide).find(s => s.dateTime === value);
       if (!slot) return false;
       local.hold = slot;
-      app.waitlist = null;
+      clearWaitlist(app);
       break;
     }
     case "release":
@@ -148,7 +239,7 @@ export function localAction(app, action, value, epoch) {
     default: return false;
   }
   app.version++;
-  app.record("local demo", app.currentOrigin(), "access_options", action + " · no request sent");
+  app.record("local demo", app.currentOrigin(), "access_options", action + " · no clinic contacted");
   return true;
 }
 
@@ -185,8 +276,8 @@ export function renderAlternatives(app, state) {
   const title = el("h3", explanation ? explanation[zh ? 1 : 0] : t("Your local options", "本地模拟选择"));
   title.id = "options-heading";
   panel.append(el("p", t("More options · Local simulation", "更多选择 · 本地模拟"), "eyebrow"), title,
-    el("p", t("Keep the same department. Nothing is sent to a clinic. Changing the case or reloading clears these choices.",
-      "保留同一科室，仅在当前页面模拟，不联系诊所。更改病例或刷新页面后清除。"), "option-note"));
+    el("p", t("Keep the same department. No clinic is contacted. Changing the case or reloading clears your local choices.",
+      "保留同一科室，不联系诊所。更改病例或刷新页面后清除本地选择。"), "option-note"));
   const slotLabel = slot => (zh ? slot.clinicZh : slot.clinic) + " · " + slot.dateTime.replaceAll("-", "‑").replace(" ", " ");
   if (local.hold) {
     const held = el("div", "", "local-row");
@@ -207,6 +298,7 @@ export function renderAlternatives(app, state) {
       el("small", t("No booking or notification. A demo hold replaces this entry.", "未预约，不会发送通知。模拟留号后将自动退出候补。")));
     row.append(info, button("leave", t("Leave waitlist", "取消候补")));
     panel.append(row);
+    renderCopyOption(app, entry, panel, t);
   }
   const actions = el("div", "", "options-actions");
   if (local.view === "waitlist") {

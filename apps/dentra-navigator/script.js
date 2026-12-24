@@ -2,7 +2,7 @@ import { knownClinic, publicSlots, requestBooking } from "./clinic-lookup.js";
 import { assessTriage, CLINICAL_RULE_VERSION } from "./shared/clinical-rules/index.js";
 import { SCHEMA_VERSION } from "./shared/shared-schemas/index.js";
 import { assessQuickRoute, mountQuickRoute } from "./quick-route.js";
-import { clinicSummary, renderAlternatives, renderServices, searchState, showAlternatives } from "./access-options.js";
+import { clearWaitlist, clinicSummary, renderAlternatives, renderServices, searchState, showAlternatives } from "./access-options.js";
 
 export class App {
   static PEER_IDS = ["aiya-dental-clinic", "peer-b-readonly-clinic"];
@@ -330,7 +330,7 @@ export class App {
     this.lookupPeer = null;
     this.schedules.clear();
     this.receipt = null;
-    this.waitlist = null;
+    clearWaitlist(this);
     this.localSearch = {};
     const permissionStatus = this.document?.querySelector("#permission-status");
     if (permissionStatus) permissionStatus.textContent = "";
@@ -441,7 +441,7 @@ export class App {
         if (this.lookup !== controller) return;
         this.receipt = receipt;
         if (receipt) {
-          this.waitlist = null;
+          clearWaitlist(this);
           this.localSearch = {};
         }
         this.record("booking", peer.origin, action, receipt || "not confirmed");

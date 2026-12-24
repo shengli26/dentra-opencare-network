@@ -238,3 +238,7 @@ html { scroll-padding-top: 85px; }
 .warning-check legend { max-width: 100%; padding: 0 4px; line-height: 1.5; font-size: .95rem; }
 .warning-check p { margin: 0 0 8px; }
 .result-card .warning-check .button { margin: 4px 6px 4px 0; padding: 7px 13px; display: inline-flex; }
+
+.waitlist-copy { margin-top: 10px; color: #405c6b; font-size: .9rem; }
+.waitlist-copy summary { cursor: pointer; color: var(--blue); font-weight: 700; padding-block: 8px; }
+#alternatives .waitlist-copy p:not(:empty), .waitlist-copy button { margin-top: 8px; }
