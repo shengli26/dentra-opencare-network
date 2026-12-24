@@ -27,15 +27,19 @@ On the [patient site](https://dentra-opencare-network.xsde2023.workers.dev/), tr
 3. Try **Wisdom tooth pain**. Approve each clinic lookup separately. Aiya can open a demo booking window. Harbor is read-only. Both use fixed January 9–11, 2027 schedules in Wuhan time, replayable on any date.
 4. Try **Trouble swallowing**. The demo pauses scheduling and removes previous matches, waitlist entries, holds and grants.
 
-Waitlists and wider searches on the patient site stay local and clear on reload or a case change. The interactive demo uses a separate fictional case. **This tab** means that the demo resumes on refresh using browser session storage. **In memory** means storage is unavailable and reloading starts over. The routing rules have no clinical validation. Use only fictional scenarios.
+The patient site keeps the waitlist and wider search local by default. On the public site, join the sample waitlist and expand **Optional · Save a demo copy with DENTRA** to see exactly what is stored. Saving requires another click. Refresh the patient page to clear the local view. The page never displays a list of requests. Use fictional cases only. The routing rules have no clinical validation.
 
 ### Demo storage and boundaries
 
-Cloud saves are disabled in the current release. The Worker in [worker/waitlist.mjs](worker/waitlist.mjs) supports an optional D1 deployment. Enable the cloud controls in `waitlist-client.js` only after verifying the endpoint and its `DB` binding. In cloud mode, the patient page requires separate consent for a copy of a simulated waitlist request in one of four specialties. Leaving, changing the case or holding a slot requests cancellation. If cancellation cannot sync, the copy expires.
+The interactive demo has a separate, fixed orthodontics case. **Saved in D1** means the standalone [Worker](worker/waitlist.mjs) has returned the stored state. Switch roles, release an opening, accept it and refresh the same tab to see the confirmation again. **Start a new simulation** retires the previous request. A connection error prompts a recheck before you continue.
+
+On the patient site, copies are available for orthodontics, pediatric dentistry, prosthodontics and implants. Leaving, changing the case or holding a slot requests cancellation. If cancellation cannot sync, the copy expires.
 
 The Worker accepts a fixed set of commands for one synthetic request per random capability. D1 stores the capability digest, random reference, sample specialty, time preference, state, sample slot and timestamp. Entries expire after 30 days. The service accepts no free text, patient names, contact information, model keys or chat history. There is no list endpoint or real appointment. The interactive demo keeps its own capability in session storage to resume on reload. The patient page keeps its separate capability in memory only. Simulated roles grant no clinical permissions.
 
-The three static local servers support both the routing comparison and the tab-only walkthrough. Cloud saves require the deployed Navigator origin and the D1 binding named `DB`. `npm run check` tests the Worker SQL and session boundaries locally using Node SQLite, with no remote writes.
+Local servers and previews run the walkthrough in **This tab** mode. **In memory** means tab storage is unavailable and reloading starts over. `npm run check` tests the production SQL and the state transitions using Node SQLite without remote writes.
+
+The public Navigator calls `dentra-waitlist` at `/api/demo-waitlist`. Deploy `worker/waitlist.mjs` separately with the D1 binding `DB` pointing to `dentra-demo-waitlist`. The Worker checks the Navigator origin and accepts only one request capability per operation. Its scheduled handler removes expired rows in batches. The static sites deploy independently of the Worker.
 
 The deterministic routing, peer directory and clinic pages require no API key. Free-form
 agent chat requires a visitor-provided model key, which remains in that browser.
