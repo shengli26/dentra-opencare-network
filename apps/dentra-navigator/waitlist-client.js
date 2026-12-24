@@ -1,7 +1,7 @@
-// Enable cloud controls only after the Worker and its DB binding have been verified.
+// Local servers and previews keep their own tab-only simulation.
 // Never silently replace a failed cloud save with a local record.
-export const cloudEnabled = false;
-const endpoint = "/api/demo-waitlist";
+export const cloudEnabled = globalThis.location?.origin === "https://dentra-opencare-network.xsde2023.workers.dev";
+const endpoint = "https://dentra-waitlist.dentra-opencare.workers.dev/api/demo-waitlist";
 const specialties = ["orthodontics", "pediatric", "implant", "prosthodontics"];
 const preferences = ["any", "am", "pm"];
 const states = ["waiting", "offered", "confirmed", "cancelled"];
