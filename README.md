@@ -18,14 +18,24 @@ Chinese setup and demo instructions: [`docs/QUICKSTART.zh-CN.md`](docs/QUICKSTAR
 
 ### Judge walkthrough
 
+**[Open the interactive demo](https://dentra-opencare-network.xsde2023.workers.dev/demo)**. Compare two actual rule outputs using fictional reports. Try **Trouble swallowing yesterday** and change the follow-up answer. Select **Braces consultation** and then **Try the waitlist**. Join as the patient, switch to clinic staff to release a matching slot, then switch back to confirm. Reload the tab to check the saved state. This is a public sandbox. Its role switch controls one fictional request and grants no administrative access.
+
+On the [patient site](https://dentra-opencare-network.xsde2023.workers.dev/), try the separate cross-site workflow.
+
 1. Try **3-question check** in English or Chinese. Select **Crowding or braces**, **No pain** and **No bleeding or warning signs**, then **Show route**. The home page also has a **Braces consultation** shortcut.
 2. Open **View waitlist & more clinics**. Neither clinic lists orthodontics. Join the demo waitlist, then search nearby sample clinics and extend the search through January 18. Holding a sample slot replaces the waitlist entry.
 3. Try **Wisdom tooth pain**. Approve each clinic lookup separately. Aiya can open a demo booking window. Harbor is read-only. Both use fixed January 9–11, 2027 schedules in Wuhan time, replayable on any date.
 4. Try **Trouble swallowing**. The demo pauses scheduling and removes previous matches, waitlist entries, holds and grants.
 
-The waitlist and wider search use fictional data in the current page only. They never
-contact a clinic or collect contact information. Changing the case or reloading
-clears them. Quick routing uses unvalidated demo rules and cannot guide real care.
+Waitlists and wider searches on the patient site stay local and clear on reload or a case change. The interactive demo uses a separate fictional case. **This tab** means that the demo resumes on refresh using browser session storage. **In memory** means storage is unavailable and reloading starts over. The routing rules have no clinical validation. Use only fictional scenarios.
+
+### Demo storage and boundaries
+
+Cloud saves are disabled in the current release. The Worker in [worker/waitlist.mjs](worker/waitlist.mjs) supports an optional D1 deployment. Enable the cloud controls in `waitlist-client.js` only after verifying the endpoint and its `DB` binding. In cloud mode, the patient page requires separate consent for a copy of a simulated waitlist request in one of four specialties. Leaving, changing the case or holding a slot requests cancellation. If cancellation cannot sync, the copy expires.
+
+The Worker accepts a fixed set of commands for one synthetic request per random capability. D1 stores the capability digest, random reference, sample specialty, time preference, state, sample slot and timestamp. Entries expire after 30 days. The service accepts no free text, patient names, contact information, model keys or chat history. There is no list endpoint or real appointment. The interactive demo keeps its own capability in session storage to resume on reload. The patient page keeps its separate capability in memory only. Simulated roles grant no clinical permissions.
+
+The three static local servers support both the routing comparison and the tab-only walkthrough. Cloud saves require the deployed Navigator origin and the D1 binding named `DB`. `npm run check` tests the Worker SQL and session boundaries locally using Node SQLite, with no remote writes.
 
 The deterministic routing, peer directory and clinic pages require no API key. Free-form
 agent chat requires a visitor-provided model key, which remains in that browser.
@@ -48,7 +58,7 @@ and appointments are simulated.
 
 ## Requirements
 
-- Node.js 22 or newer
+- Node.js 22.13 or newer
 - A modern browser
 - An LLM provider key only when testing free-form agent chat. The deterministic UI,
   builds and automated tests need no key.
@@ -116,7 +126,7 @@ expose only `get_clinic_state` and `search_slots`.
 ## Main flow
 
 1. The visitor describes a concern.
-2. DENTRA's deterministic rules return emergency/routine urgency and a department.
+2. DENTRA's deterministic rules return emergency, urgent or routine priority and a department.
 3. `agent-directory.json` returns Aiya and Peer B without receiving private data.
 4. The visitor selects one peer, then separately chooses allow once, session or deny.
 5. The official Runtime presents its cross-origin consent card before fetching a peer.
